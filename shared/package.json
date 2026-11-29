@@ -18,6 +18,7 @@
   "version": "0.1.0",
   "dependencies": {
     "drizzle-orm": "0.45.2",
+    "libphonenumber-js": "1.13.17",
     "zod": "4.6.7"
   }
 }
