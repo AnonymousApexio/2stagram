@@ -5,7 +5,7 @@ import { assertDevelopment, seedDatabase } from '../backend/src/db/seed.ts';
 import { migrateDatabase, openDatabase } from '../backend/src/lib/database.ts';
 
 // Development-only password of every seeded account.
-const SEED_PASSWORD = 'motdepasse-dev';
+const SEED_PASSWORD = 'motdepasse-dev-2stagram';
 // Fixed salt: the same hash on every run, so the seed stays reproducible.
 const SEED_SALT = Buffer.from('2stagram-seed-salt');
 
