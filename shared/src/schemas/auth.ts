@@ -2,11 +2,7 @@
  * @fileoverview Contrat source de l'authentification de 2stagram.
  *
  * Ce fichier définit les schémas Zod (v4) partagés entre le backend et le
- * frontend. Le fichier docs/api/auth.openapi.json est généré depuis ces schémas
- * et ne doit pas être modifié à la main.
- *
- * Dépendances : `zod` et `libphonenumber-js` (à installer dans `shared/` avec
- * `npm install libphonenumber-js -w @2stagram/shared`).
+ * frontend.
  */
 
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
@@ -32,7 +28,6 @@ const EMAIL_MAX = 254;
 const PASSWORD_MIN = 15;
 const PASSWORD_MAX = 128;
 const IDENTIFIER_MAX = 254;
-const RESET_TOKEN_MAX = 256;
 
 /** Lettres, chiffres et tiret bas uniquement : exclut points, accents et émojis. */
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
@@ -117,9 +112,6 @@ export const loginPasswordSchema = z.string().min(1).max(PASSWORD_MAX);
 /** Identifiant de connexion unique : pseudo, email ou téléphone (résolu côté serveur, D12). */
 export const identifierSchema = z.string().trim().min(1).max(IDENTIFIER_MAX);
 
-/** Jeton de réinitialisation reçu par email (en clair ici, jamais persisté tel quel). */
-export const resetTokenSchema = z.string().trim().min(1).max(RESET_TOKEN_MAX);
-
 // ---------------------------------------------------------------------------
 // Corps de requêtes (objets stricts : toute propriété inconnue est refusée)
 // ---------------------------------------------------------------------------
@@ -140,18 +132,6 @@ export const loginBodySchema = z.strictObject({
 
 /** POST /api/v1/auth/logout : corps absent ou `{}`. */
 export const logoutBodySchema = z.strictObject({}).optional();
-
-/** POST /api/v1/auth/forgot-password (route différée, issue #52). */
-export const forgotPasswordBodySchema = z.strictObject({
-  email: emailSchema,
-});
-
-/** POST /api/v1/auth/reset-password (route différée, issue #52). */
-export const resetPasswordBodySchema = z.strictObject({
-  email: emailSchema,
-  token: resetTokenSchema,
-  newPassword: passwordSchema,
-});
 
 /** Aucun paramètre de query n'est accepté sur les routes d'authentification. */
 export const emptyQuerySchema = z.strictObject({});
@@ -201,7 +181,5 @@ export type UserRole = (typeof USER_ROLES)[number];
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
-export type ForgotPasswordBody = z.infer<typeof forgotPasswordBodySchema>;
-export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
 export type PublicUser = z.infer<typeof publicUserSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;

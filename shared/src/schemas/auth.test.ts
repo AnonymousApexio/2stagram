@@ -10,7 +10,6 @@ import {
   apiErrorSchema,
   emailSchema,
   emptyQuerySchema,
-  forgotPasswordBodySchema,
   loginBodySchema,
   loginPasswordSchema,
   logoutBodySchema,
@@ -18,7 +17,6 @@ import {
   phoneSchema,
   publicUserSchema,
   registerBodySchema,
-  resetPasswordBodySchema,
   usernameSchema,
 } from './auth.js';
 
@@ -225,48 +223,6 @@ describe('logoutBodySchema', () => {
 
   it('should_reject_logout_body_when_it_has_a_property', () => {
     expect(logoutBodySchema.safeParse({ all: true }).success).toBe(false);
-  });
-});
-
-describe('forgotPasswordBodySchema', () => {
-  it('should_normalize_email_when_forgot_password_is_requested', () => {
-    expect(
-      forgotPasswordBodySchema.parse({ email: 'Louis@Example.FR' }).email,
-    ).toBe('louis@example.fr');
-  });
-
-  it('should_reject_body_when_unknown_property_is_present', () => {
-    expect(
-      forgotPasswordBodySchema.safeParse({ email: 'a@b.fr', extra: 1 }).success,
-    ).toBe(false);
-  });
-});
-
-describe('resetPasswordBodySchema', () => {
-  const base = {
-    email: 'a@b.fr',
-    token: 'token-value',
-    newPassword: VALID_PASSWORD,
-  };
-
-  it('should_accept_body_when_all_fields_are_valid', () => {
-    expect(resetPasswordBodySchema.safeParse(base).success).toBe(true);
-  });
-
-  it('should_reject_body_when_new_password_is_too_short', () => {
-    expect(
-      resetPasswordBodySchema.safeParse({ ...base, newPassword: 'court' })
-        .success,
-    ).toBe(false);
-  });
-
-  it('should_reject_body_when_token_is_missing', () => {
-    expect(
-      resetPasswordBodySchema.safeParse({
-        email: base.email,
-        newPassword: base.newPassword,
-      }).success,
-    ).toBe(false);
   });
 });
 
