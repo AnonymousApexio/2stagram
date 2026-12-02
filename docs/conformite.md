@@ -131,13 +131,14 @@ ils ne sont pas encore écrits. La messagerie reste contrôlée manuellement.
   enregistrer dans l'outil de suivi. Ce rapport ne signe pas au nom de l'équipe.
 - TLS, secrets de production, sauvegardes SQLite/WAL, restauration, politique
   d'accès et exploitation restent à préparer avec DevOps/BDD avant déploiement.
-- **Dépendances au 12 novembre 2026** : l'audit applicatif ne signale plus
-  d'alerte haute ; 11 alertes modérées sur `minimatch` restent limitées aux
-  outils de développement, sans correctif compatible. Les deux audits
+- **Dépendances au 2 décembre 2026** : l'audit applicatif ne signale plus
+  d'alerte haute ; 2 alertes modérées sur `minimatch` restent limitées à
+  TypeDoc, sans correctif compatible. Un override fixe `ws` à 8.23.0 tant que
+  `socket.io-client` n'accepte pas de version corrigée. Les deux audits
   documentaires, strict compris, ne signalent plus d'alerte bloquante. Le site
   documentaire dépend de deux overrides de version majeure (`tinypool` et
-  `postcss-selector-parser`), à retirer quand Docusaurus adoptera des versions
-  corrigées. L'avis braces a été retiré par GitHub : l'exception de
+  `postcss-selector-parser`) et d'un override de `websocket-driver`, à retirer
+  quand Docusaurus et `sockjs` adopteront des versions corrigées. L'avis braces a été retiré par GitHub : l'exception de
   l'amendement 0002 n'est plus utilisée et reste à supprimer du contrôle.
   Voir [dependances.md](./dependances.md).
 
