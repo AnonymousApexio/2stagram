@@ -76,6 +76,18 @@ TypeDoc). Le correctif demande `minimatch` 11, que ces outils n'acceptent pas
 encore : à reprendre dès qu'ils l'adoptent. Le format, le lint, les types, les
 tests, le build et le site de documentation passent.
 
+Contrôle du 2 décembre 2026 : de nouveaux avis touchaient `cross-spawn`
+(critique, injection de commande sous Windows, utilisé par ESLint et cross-env),
+`engine.io`, `ws` et `react-router` (hauts). Les correctifs sont installés sans
+changement de version majeure : cross-spawn 7.1.2, engine.io 6.6.13 et
+react-router 8.5.2. `socket.io-client` impose encore `ws` ~8.21.0, vulnérable
+([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)) : un
+override fixe `ws` à 8.23.0 pour tout le projet, à retirer quand
+`engine.io-client` acceptera une version corrigée. ESLint passe en 10.15.0 et
+typescript-eslint en 8.73.0, ce qui retire les alertes `minimatch` de ces
+outils. Restent 2 alertes modérées sur `minimatch`, via TypeDoc seulement. Le
+format, le lint, les types, les tests, le build et le site passent.
+
 Les deux paquets `@esbuild-kit` restent dépréciés en amont, mais leur copie
 d'esbuild vulnérable est remplacée. Retirer l'override lorsqu'une version stable
 de Drizzle Kit supprime cette chaîne ou adopte une version corrigée, puis refaire
@@ -131,6 +143,14 @@ Contrôle du 12 novembre 2026 : de nouveaux avis de niveau haut touchaient
 Docusaurus 3.10.2, sont installés : body-parser 1.20.9, follow-redirects 1.16.2
 et joi 17.13.9. Les deux audits documentaires, strict compris, et le build du
 site passent.
+
+Contrôle du 2 décembre 2026 : `cross-spawn`, `http-proxy-middleware` et `ws`
+sont corrigés par mise à jour compatible. `websocket-driver`
+([GHSA-7487-9gcw-9w8w](https://github.com/advisories/GHSA-7487-9gcw-9w8w) et
+quatre autres avis), utilisé par `sockjs` dans le serveur de développement de
+Docusaurus, n'a pas de version corrigée compatible : un override le fixe à
+0.8.1, à retirer quand `sockjs` l'adoptera. Les deux audits documentaires,
+strict compris, et le build du site passent.
 
 ## Acceptation temporaire — amendement 0002
 
