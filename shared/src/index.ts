@@ -5,4 +5,4 @@
  * Seul workspace compilé du projet : `npm run build:shared`.
  */
 
-export {};
+export * from './schemas/auth.js';
