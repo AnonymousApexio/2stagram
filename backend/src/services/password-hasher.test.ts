@@ -11,6 +11,10 @@ import { describe, expect, it } from 'vitest';
 import { createPasswordHasher } from './password-hasher.js';
 
 const PASSWORD = 'correct horse battery staple';
+/** Lit les paramètres du hash PHC (m, p, t) sans dépendre de leur ordre. */
+function readParameters(hash: string): string[] {
+  return (hash.split('$')[3] ?? '').split(',').sort();
+}
 
 describe('createPasswordHasher', () => {
   const hasher = createPasswordHasher();
@@ -23,7 +27,7 @@ describe('createPasswordHasher', () => {
 
     it('should_use_policy_parameters_when_password_is_hashed', async () => {
       const hash = await hasher.hash(PASSWORD);
-      expect(hash).toContain('m=19456,t=2,p=1');
+      expect(readParameters(hash)).toEqual(['m=19456', 'p=1', 't=2']);
     });
 
     it('should_not_contain_plain_password_when_password_is_hashed', async () => {
@@ -107,7 +111,7 @@ describe('createPasswordHasher', () => {
     it('should_return_valid_argon2id_hash_when_dummy_hash_is_requested', async () => {
       const dummy = await hasher.getDummyHash();
       expect(dummy.startsWith('$argon2id$')).toBe(true);
-      expect(dummy).toContain('m=19456,t=2,p=1');
+      expect(readParameters(dummy)).toEqual(['m=19456', 'p=1', 't=2']);
     });
 
     it('should_return_same_dummy_hash_when_requested_twice', async () => {
