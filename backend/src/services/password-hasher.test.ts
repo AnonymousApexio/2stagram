@@ -8,7 +8,7 @@
 import argon2 from 'argon2';
 import { describe, expect, it } from 'vitest';
 
-import { createPasswordHasher } from './password-hasher.js';
+import { createPasswordHasher } from './password-hasher.ts';
 
 const PASSWORD = 'correct horse battery staple';
 /** Lit les paramètres du hash PHC (m, p, t) sans dépendre de leur ordre. */
