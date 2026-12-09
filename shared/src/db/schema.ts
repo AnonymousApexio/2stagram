@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -43,6 +44,30 @@ export const POST_VISIBILITIES = ['public', 'friends'] as const;
 export const GROUP_INVITE_POLICIES = ['public', 'friends'] as const;
 /** Sanction kinds (docs/db §4.4). */
 export const SANCTION_TYPES = ['warning', 'ban'] as const;
+/** Media kinds (docs/db §4.7). */
+export const MEDIA_TYPES = ['photo', 'video'] as const;
+/** Accepted file formats: SVG and WebM removed by the decisions of #61. */
+export const PHOTO_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'gif'] as const;
+/** Accepted video formats. */
+export const VIDEO_FORMATS = ['mp4'] as const;
+/** Every accepted file format. */
+export const FILE_FORMATS = [...PHOTO_FORMATS, ...VIDEO_FORMATS] as const;
+/** Largest accepted file: 25 MiB [D28]. */
+export const MAX_FILE_SIZE_BYTES = 26_214_400;
+/** Reactions to a post or a comment. */
+export const REACTION_TYPES = ['like', 'dislike'] as const;
+/** States of a staged file [D22]. */
+export const STAGING_STATES = ['staged', 'orphaned'] as const;
+/** Trend windows. */
+export const TREND_PERIODS = ['7d'] as const;
+
+function sqlList(values: readonly string[]): SQL {
+  return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
+
+function requiredLength(column: AnySQLiteColumn, maxLength: number): SQL {
+  return sql`length(${column}) BETWEEN 1 AND ${sql.raw(String(maxLength))}`;
+}
 
 /** Server-side sessions read by the express-session store (docs/db §4.1). */
 export const sessions = sqliteTable(
@@ -203,5 +228,328 @@ export const userSanctions = sqliteTable(
     check('ck_user_sanctions_details', optionalLength(table.details, 2000)),
     optionalDate('ck_user_sanctions_lifted_at_format', table.liftedAt),
     requiredDate('ck_user_sanctions_created_at_format', table.createdAt),
+  ],
+);
+
+/** Publications and reshares (docs/db §4.6, D18). */
+export const posts = sqliteTable(
+  'posts',
+  {
+    id: integer('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    caption: text('caption'),
+    sourcePostId: integer('source_post_id').references(
+      (): AnySQLiteColumn => posts.id,
+      { onDelete: 'no action' },
+    ),
+    rootPostId: integer('root_post_id').references(
+      (): AnySQLiteColumn => posts.id,
+      { onDelete: 'no action' },
+    ),
+    version: integer('version').notNull().default(1),
+    publishedAt: text('published_at').notNull().$defaultFn(nowIso),
+    updatedAt: text('updated_at'),
+    deletedAt: text('deleted_at'),
+    deletedById: integer('deleted_by_id').references(() => users.id, {
+      onDelete: 'no action',
+    }),
+  },
+  (table) => [
+    index('idx_posts_published_at_id')
+      .on(table.publishedAt, table.id)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('idx_posts_user_id_published_at_id')
+      .on(table.userId, table.publishedAt, table.id)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('idx_posts_root_post_id').on(table.rootPostId),
+    index('idx_posts_source_post_id').on(table.sourcePostId),
+    uniqueIndex('uq_posts_user_id_source_post_id')
+      .on(table.userId, table.sourcePostId)
+      .where(
+        sql`${table.sourcePostId} IS NOT NULL AND ${table.deletedAt} IS NULL`,
+      ),
+    check(
+      'ck_posts_source_post_id',
+      sql`${table.sourcePostId} IS NULL OR ${table.sourcePostId} <> ${table.id}`,
+    ),
+    check(
+      'ck_posts_root',
+      sql`(${table.sourcePostId} IS NULL) = (${table.rootPostId} IS NULL)`,
+    ),
+    check(
+      'ck_posts_deleted_by',
+      sql`(${table.deletedAt} IS NULL) = (${table.deletedById} IS NULL)`,
+    ),
+    check('ck_posts_caption', optionalLength(table.caption, 2200)),
+    check('ck_posts_version', sql`${table.version} > 0`),
+    requiredDate('ck_posts_published_at_format', table.publishedAt),
+    optionalDate('ck_posts_updated_at_format', table.updatedAt),
+    optionalDate('ck_posts_deleted_at_format', table.deletedAt),
+  ],
+);
+
+/** The single file of an original post (docs/db §4.7, D19). */
+export const media = sqliteTable(
+  'media',
+  {
+    id: integer('id').primaryKey(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    mediaType: text('media_type', { enum: MEDIA_TYPES }).notNull(),
+    fileFormat: text('file_format', { enum: FILE_FORMATS }).notNull(),
+    sanitizedPath: text('sanitized_path').notNull(),
+    displayPath: text('display_path').notNull(),
+    transformParams: text('transform_params'),
+    sizeBytes: integer('size_bytes').notNull(),
+    width: integer('width'),
+    height: integer('height'),
+    durationSeconds: integer('duration_seconds'),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    uniqueIndex('uq_media_post_id').on(table.postId),
+    check(
+      'ck_media_media_type',
+      sql`${table.mediaType} IN (${sqlList(MEDIA_TYPES)})`,
+    ),
+    check(
+      'ck_media_file_format',
+      sql`${table.fileFormat} IN (${sqlList(FILE_FORMATS)})`,
+    ),
+    check(
+      'ck_media_type_format',
+      sql`(${table.mediaType} = 'photo' AND ${table.fileFormat} IN (${sqlList(PHOTO_FORMATS)}))
+        OR (${table.mediaType} = 'video' AND ${table.fileFormat} IN (${sqlList(VIDEO_FORMATS)}))`,
+    ),
+    check(
+      'ck_media_size_bytes',
+      sql`${table.sizeBytes} BETWEEN 1 AND ${sql.raw(String(MAX_FILE_SIZE_BYTES))}`,
+    ),
+    check(
+      'ck_media_duration_seconds',
+      sql`${table.durationSeconds} IS NULL
+        OR (${table.mediaType} = 'video' AND ${table.durationSeconds} > 0)`,
+    ),
+    // The IS NOT NULL are required: width = 800 with height NULL would make
+    // "true AND NULL", that is NULL, and a CHECK that yields NULL passes.
+    check(
+      'ck_media_dimensions',
+      sql`(${table.width} IS NULL AND ${table.height} IS NULL)
+        OR (${table.width} IS NOT NULL AND ${table.height} IS NOT NULL
+          AND ${table.width} > 0 AND ${table.height} > 0)`,
+    ),
+    check('ck_media_sanitized_path', requiredLength(table.sanitizedPath, 512)),
+    check('ck_media_display_path', requiredLength(table.displayPath, 512)),
+    check(
+      'ck_media_transform_params',
+      sql`${table.transformParams} IS NULL OR length(${table.transformParams}) <= 2000`,
+    ),
+    requiredDate('ck_media_created_at_format', table.createdAt),
+  ],
+);
+
+/** Files written before their post exists, and renders to erase (D22, D44). */
+export const mediaStaging = sqliteTable(
+  'media_staging',
+  {
+    id: integer('id').primaryKey(),
+    filePath: text('file_path').notNull(),
+    state: text('state', { enum: STAGING_STATES }).notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    uniqueIndex('uq_media_staging_file_path').on(table.filePath),
+    check(
+      'ck_media_staging_state',
+      sql`${table.state} IN (${sqlList(STAGING_STATES)})`,
+    ),
+    check('ck_media_staging_file_path', requiredLength(table.filePath, 512)),
+    requiredDate('ck_media_staging_created_at_format', table.createdAt),
+  ],
+);
+
+/** Posts saved by an account (docs/db §4.8). */
+export const savedPosts = sqliteTable(
+  'saved_posts',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    savedAt: text('saved_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_saved_posts',
+      columns: [table.userId, table.postId],
+    }),
+    index('idx_saved_posts_user_id_saved_at').on(table.userId, table.savedAt),
+    requiredDate('ck_saved_posts_saved_at_format', table.savedAt),
+  ],
+);
+
+/** Comments, on two levels without nesting (docs/db §4.9, D42). */
+export const comments = sqliteTable(
+  'comments',
+  {
+    id: integer('id').primaryKey(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    parentCommentId: integer('parent_comment_id').references(
+      (): AnySQLiteColumn => comments.id,
+      { onDelete: 'no action' },
+    ),
+    body: text('body'),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+    updatedAt: text('updated_at'),
+    deletedAt: text('deleted_at'),
+    deletedById: integer('deleted_by_id').references(() => users.id, {
+      onDelete: 'no action',
+    }),
+  },
+  (table) => [
+    index('idx_comments_post_id_created_at').on(table.postId, table.createdAt),
+    index('idx_comments_user_id').on(table.userId),
+    index('idx_comments_parent_comment_id').on(table.parentCommentId),
+    check('ck_comments_body', optionalLength(table.body, 2200)),
+    check(
+      'ck_comments_parent_comment_id',
+      sql`${table.parentCommentId} IS NULL OR ${table.parentCommentId} <> ${table.id}`,
+    ),
+    check(
+      'ck_comments_deleted_by',
+      sql`(${table.deletedAt} IS NULL) = (${table.deletedById} IS NULL)`,
+    ),
+    requiredDate('ck_comments_created_at_format', table.createdAt),
+    optionalDate('ck_comments_updated_at_format', table.updatedAt),
+    optionalDate('ck_comments_deleted_at_format', table.deletedAt),
+  ],
+);
+
+/** One reaction per account and post (docs/db §4.11, D63). */
+export const postReactions = sqliteTable(
+  'post_reactions',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    reactionType: text('reaction_type', { enum: REACTION_TYPES }).notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_post_reactions',
+      columns: [table.userId, table.postId],
+    }),
+    index('idx_post_reactions_post_id').on(table.postId),
+    check(
+      'ck_post_reactions_reaction_type',
+      sql`${table.reactionType} IN (${sqlList(REACTION_TYPES)})`,
+    ),
+    requiredDate('ck_post_reactions_created_at_format', table.createdAt),
+  ],
+);
+
+/** One reaction per account and comment (docs/db §4.11, D57, D63). */
+export const commentReactions = sqliteTable(
+  'comment_reactions',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    commentId: integer('comment_id')
+      .notNull()
+      .references(() => comments.id, { onDelete: 'cascade' }),
+    reactionType: text('reaction_type', { enum: REACTION_TYPES }).notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_comment_reactions',
+      columns: [table.userId, table.commentId],
+    }),
+    // Added in #61: counting the likes of a comment must not scan the table.
+    index('idx_comment_reactions_comment_id').on(table.commentId),
+    check(
+      'ck_comment_reactions_reaction_type',
+      sql`${table.reactionType} IN (${sqlList(REACTION_TYPES)})`,
+    ),
+    requiredDate('ck_comment_reactions_created_at_format', table.createdAt),
+  ],
+);
+
+/** Hashtags, stored lowercase, NFC, without the # (docs/db §4.12, D47, D56). */
+export const hashtags = sqliteTable(
+  'hashtags',
+  {
+    id: integer('id').primaryKey(),
+    name: text('name').notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    uniqueIndex('uq_hashtags_name').on(table.name),
+    // lower() only folds ASCII: Zod lowercases the rest (D56).
+    check(
+      'ck_hashtags_name',
+      sql`${table.name} = lower(${table.name}) AND ${requiredLength(table.name, 100)}`,
+    ),
+    requiredDate('ck_hashtags_created_at_format', table.createdAt),
+  ],
+);
+
+/** Hashtags of an original post [D38]. */
+export const postHashtags = sqliteTable(
+  'post_hashtags',
+  {
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    hashtagId: integer('hashtag_id')
+      .notNull()
+      .references(() => hashtags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_post_hashtags',
+      columns: [table.postId, table.hashtagId],
+    }),
+    index('idx_post_hashtags_hashtag_id').on(table.hashtagId),
+  ],
+);
+
+/** Trending hashtags, recomputed in one transaction (docs/db §4.12, D50). */
+export const hashtagTrends = sqliteTable(
+  'hashtag_trends',
+  {
+    hashtagId: integer('hashtag_id')
+      .notNull()
+      .references(() => hashtags.id, { onDelete: 'cascade' }),
+    period: text('period', { enum: TREND_PERIODS }).notNull(),
+    postCount: integer('post_count').notNull(),
+    computedAt: text('computed_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_hashtag_trends',
+      columns: [table.hashtagId, table.period],
+    }),
+    check(
+      'ck_hashtag_trends_period',
+      sql`${table.period} IN (${sqlList(TREND_PERIODS)})`,
+    ),
+    check('ck_hashtag_trends_post_count', sql`${table.postCount} >= 0`),
+    requiredDate('ck_hashtag_trends_computed_at_format', table.computedAt),
   ],
 );
