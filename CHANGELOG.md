@@ -15,6 +15,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Schéma Drizzle du socle (`users`, `sessions`, `password_reset_tokens`,
   `user_sanctions`), première migration, connexion SQLite avec ses pragmas,
   purge synchrone des sessions d'un compte et seed de développement (#61).
+- Tables des publications et des médias (`posts`, `media`, `media_staging`,
+  `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
+  `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
+  données dans le seed de développement (#61).
 
 ### Modifié
 

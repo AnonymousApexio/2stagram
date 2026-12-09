@@ -8,6 +8,13 @@
       "when": 1795550733084,
       "tag": "20261124200533_ajout_tables_socle_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796846895185,
+      "tag": "20261209200815_ajout_tables_publications",
+      "breakpoints": true
     }
   ]
 }
