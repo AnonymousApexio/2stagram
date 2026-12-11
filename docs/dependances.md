@@ -152,6 +152,14 @@ Docusaurus, n'a pas de version corrigée compatible : un override le fixe à
 0.8.1, à retirer quand `sockjs` l'adoptera. Les deux audits documentaires,
 strict compris, et le build du site passent.
 
+Contrôle du 11 décembre 2026 : trois nouveaux avis touchent `websocket-driver`
+jusqu'à 0.8.2
+([GHSA-j7r2-xppq-m353](https://github.com/advisories/GHSA-j7r2-xppq-m353),
+[GHSA-mxfr-rg9v-vp3c](https://github.com/advisories/GHSA-mxfr-rg9v-vp3c) et
+[GHSA-pgmr-8h6h-x8vv](https://github.com/advisories/GHSA-pgmr-8h6h-x8vv)).
+L'override passe à 0.8.3. Les deux audits documentaires, strict compris, et le
+build du site passent.
+
 ## Acceptation temporaire — amendement 0002
 
 Décision adoptée par le responsable technique le 5 octobre 2026, pour la
