@@ -18,6 +18,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Variables de la charte graphique et composants de base du frontend :
   bouton, champ de formulaire, mise en page et états chargement, vide et
   erreur (#63).
+- Client API commun (préfixe, cookie de session, en-tête CSRF, erreurs lues
+  par code, redirection sur 401) et routage avec pages publiques, pages
+  protégées par la session et page 404 (#63).
 
 ### Modifié
 
