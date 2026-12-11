@@ -5,8 +5,9 @@ test('should_mount_app_without_errors_when_build_is_opened', async ({
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: '2stagram' })).toBeVisible();
+  // Public page: it renders without the backend, unlike the protected home.
+  await page.goto('/connexion');
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   const hasOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
