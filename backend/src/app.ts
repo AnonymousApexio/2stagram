@@ -43,7 +43,7 @@ const handleError: ErrorRequestHandler = (
   ) {
     failure = {
       status: 400,
-      code: 'INVALID_BODY',
+      code: 'VALIDATION_ERROR',
       message: 'Corps de requête invalide.',
     };
   }
