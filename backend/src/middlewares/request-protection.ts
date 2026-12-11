@@ -5,7 +5,9 @@
  * - l'en-tête `Origin` doit correspondre exactement à l'origine autorisée ;
  * - l'en-tête `X-CSRF-Protection: 1` doit être présent ;
  * sinon la requête est refusée en 403 CSRF_REJECTED. Un corps présent doit
- * ensuite être en application/json, sinon 415 UNSUPPORTED_MEDIA_TYPE.
+ * ensuite être en application/json, ou en multipart/form-data pour l'envoi d'un
+ * fichier (contrôlé ensuite par multer sur la route), sinon
+ * 415 UNSUPPORTED_MEDIA_TYPE.
  */
 
 import type { Request, RequestHandler } from 'express';
@@ -18,6 +20,7 @@ export interface RequestProtectionOptions {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const CSRF_HEADER_VALUE = '1';
+const ACCEPTED_BODY_TYPES = ['application/json', 'multipart/form-data'];
 
 /** Indique si la requête porte un corps (longueur non nulle ou transfert par morceaux). */
 function hasBody(request: Request): boolean {
@@ -52,7 +55,7 @@ export function requestProtection(
       return;
     }
 
-    if (hasBody(request) && !request.is('application/json')) {
+    if (hasBody(request) && !request.is(ACCEPTED_BODY_TYPES)) {
       response.status(415).json({
         code: 'UNSUPPORTED_MEDIA_TYPE',
         message: 'Format de requête non pris en charge.',

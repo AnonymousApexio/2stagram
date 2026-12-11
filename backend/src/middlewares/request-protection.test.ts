@@ -4,7 +4,8 @@
  * Règles : sur les méthodes qui modifient des données, l'en-tête `Origin` doit
  * correspondre strictement à l'origine autorisée et l'en-tête
  * `X-CSRF-Protection: 1` doit être présent (403 CSRF_REJECTED sinon). Un corps
- * présent doit être en application/json (415 UNSUPPORTED_MEDIA_TYPE sinon).
+ * présent doit être en application/json ou en multipart/form-data
+ * (415 UNSUPPORTED_MEDIA_TYPE sinon).
  * Les méthodes de lecture ne sont pas concernées.
  */
 
@@ -146,11 +147,16 @@ describe('requestProtection', () => {
   });
 
   describe('content type', () => {
-    it.each([
-      'text/plain',
-      'application/x-www-form-urlencoded',
-      'multipart/form-data; boundary=x',
-    ])(
+    it('should_allow_post_when_body_is_a_multipart_file_upload', async () => {
+      const response = await protectedPost(buildApp())
+        .set('Content-Type', 'multipart/form-data; boundary=x')
+        .send(
+          '--x\r\nContent-Disposition: form-data; name="caption"\r\n\r\nok\r\n--x--',
+        );
+      expect(response.status).toBe(204);
+    });
+
+    it.each(['text/plain', 'application/x-www-form-urlencoded'])(
       'should_return_415_unsupported_media_type_when_content_type_is_%s',
       async (contentType) => {
         const response = await protectedPost(buildApp())
