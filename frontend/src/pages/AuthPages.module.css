@@ -1,0 +1,34 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-1);
+}
+
+.actions > * {
+  min-width: min(100%, 11.25rem);
+}
+
+.formError,
+.notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+}
+
+.formError {
+  border: 1px solid var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-text);
+}
+
+.notice {
+  border: 1px solid var(--color-success);
+  color: var(--color-text);
+}

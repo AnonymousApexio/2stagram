@@ -21,6 +21,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Client API commun (préfixe, cookie de session, en-tête CSRF, erreurs lues
   par code, redirection sur 401) et routage avec pages publiques, pages
   protégées par la session et page 404 (#63).
+- Écrans d'inscription et de connexion, vérification de la session et
+  déconnexion (#64).
 
 ### Modifié
 

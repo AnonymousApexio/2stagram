@@ -43,7 +43,7 @@ describe('routes', () => {
     );
     const router = renderAt('/');
     expect(
-      await screen.findByRole('heading', { name: 'Connexion' }),
+      await screen.findByRole('heading', { name: '2stagram' }),
     ).toBeDefined();
     expect(router.state.location.pathname).toBe('/connexion');
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -75,7 +75,9 @@ describe('routes', () => {
 
   it('should_open_public_pages_without_checking_the_session', () => {
     renderAt('/inscription');
-    expect(screen.getByRole('heading', { name: 'Inscription' })).toBeDefined();
+    expect(
+      screen.getByRole('heading', { name: 'Créer un compte' }),
+    ).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
