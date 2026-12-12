@@ -4,13 +4,15 @@ import { createTestDatabase } from './database-helpers.ts';
 
 const PASSWORD_HASH = '$argon2id$v=19$m=19456,t=2,p=1$test';
 
-function seedAndRead(): unknown[] {
+function seedAndRead(): unknown[][] {
   const database = createTestDatabase();
   seedDatabase(database, {
     environment: 'development',
     passwordHash: PASSWORD_HASH,
   });
-  return database.prepare('SELECT * FROM users ORDER BY id').all();
+  return ['users', 'posts', 'media', 'comments', 'post_reactions'].map(
+    (table) => database.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
+  );
 }
 
 describe('development seed', () => {
@@ -29,7 +31,9 @@ describe('development seed', () => {
 
   it('should_produce_identical_data_when_seed_rerun', () => {
     const firstRun = seedAndRead();
-    expect(firstRun.length).toBeGreaterThan(0);
+    for (const rows of firstRun) {
+      expect(rows.length).toBeGreaterThan(0);
+    }
     expect(seedAndRead()).toEqual(firstRun);
   });
 

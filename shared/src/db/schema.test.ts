@@ -1,15 +1,40 @@
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import { describe, expect, it } from 'vitest';
 import {
+  commentReactions,
+  comments,
+  hashtagTrends,
+  hashtags,
+  media,
+  mediaStaging,
   nowIso,
   passwordResetTokens,
+  postHashtags,
+  postReactions,
+  posts,
+  savedPosts,
   sessions,
   userSanctions,
   users,
 } from './schema.js';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const TABLES = [sessions, users, passwordResetTokens, userSanctions];
+const TABLES = [
+  sessions,
+  users,
+  passwordResetTokens,
+  userSanctions,
+  posts,
+  media,
+  mediaStaging,
+  savedPosts,
+  comments,
+  postReactions,
+  commentReactions,
+  hashtags,
+  postHashtags,
+  hashtagTrends,
+];
 
 describe('schema declaration', () => {
   it('should_produce_check_compatible_date_when_default_applies', () => {
