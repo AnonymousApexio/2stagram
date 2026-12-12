@@ -10,6 +10,10 @@
   padding-top: var(--space-1);
 }
 
+.actions > * {
+  min-width: min(100%, 11.25rem);
+}
+
 .formError,
 .notice {
   margin: 0;
