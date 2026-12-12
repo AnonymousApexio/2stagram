@@ -69,8 +69,7 @@
     "@esbuild-kit/core-utils@3.3.2": {
       "esbuild": "0.25.12"
     },
-    "ws": "8.23.0",
-    "websocket-driver": ">=0.8.3"
+    "ws": "8.23.0"
   },
   "allowScripts": {
     "argon2@0.45.1": true,
