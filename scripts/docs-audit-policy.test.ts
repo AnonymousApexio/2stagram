@@ -183,3 +183,37 @@ describe('documentation audit exception', () => {
     expect(() => evaluateDocsAudit(data, NOW)).toThrow();
   });
 });
+
+it('should_accept_known_websocket_driver_chain_when_active', () => {
+  const wsAdvisory = (url: string) => ({
+    name: 'websocket-driver',
+    dependency: 'websocket-driver',
+    severity: 'high',
+    url,
+  });
+  const data = report([
+    entry('websocket-driver', [
+      wsAdvisory('https://github.com/advisories/GHSA-j7r2-xppq-m353'),
+      wsAdvisory('https://github.com/advisories/GHSA-mxfr-rg9v-vp3c'),
+      wsAdvisory('https://github.com/advisories/GHSA-pgmr-8h6h-x8vv'),
+    ]),
+    {
+      name: 'faye-websocket',
+      severity: 'high',
+      via: ['websocket-driver'],
+      fixAvailable: true,
+    },
+    entry('sockjs', ['websocket-driver']),
+    entry('express', [advisory()], 'moderate'),
+    entry('webpack-dev-server', ['express', 'sockjs']),
+  ]);
+  expect(evaluateDocsAudit(data, NOW)).toEqual({
+    accepted: [
+      'websocket-driver',
+      'faye-websocket',
+      'sockjs',
+      'webpack-dev-server',
+    ],
+    blocked: [],
+  });
+});

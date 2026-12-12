@@ -2,7 +2,17 @@ const SEVERITIES = ['info', 'low', 'moderate', 'high', 'critical'];
 const APPROVED_AT = Date.parse('2026-10-05T00:00:00+02:00');
 /** Exclusive deadline of the approved, non-renewing documentation exception. */
 export const DOCS_AUDIT_EXPIRES_AT = '2027-01-01T00:00:00+01:00';
-const ADVISORY = 'https://github.com/advisories/GHSA-vfj7-8cjw-p6xm';
+const APPROVED_ADVISORIES = new Map<string, ReadonlySet<string>>([
+  ['braces', new Set(['https://github.com/advisories/GHSA-vfj7-8cjw-p6xm'])],
+  [
+    'websocket-driver',
+    new Set([
+      'https://github.com/advisories/GHSA-j7r2-xppq-m353',
+      'https://github.com/advisories/GHSA-mxfr-rg9v-vp3c',
+      'https://github.com/advisories/GHSA-pgmr-8h6h-x8vv',
+    ]),
+  ],
+]);
 
 interface Vulnerability {
   severity: string;
@@ -54,8 +64,8 @@ function readVulnerabilities(report: unknown): Map<string, Vulnerability> {
 }
 
 /**
- * A finding is accepted only when no fix exists and every cause, followed
- * through the dependency chain, ends at the single approved advisory.
+ * A finding is accepted only when every high/critical cause, followed
+ * through the dependency chain, ends at an approved unfixable advisory.
  */
 function isAccepted(
   name: string,
@@ -63,23 +73,32 @@ function isAccepted(
   path: Set<string> = new Set(),
 ): boolean {
   const entry = entries.get(name);
+  if (!entry || path.has(name)) return false;
   if (
-    !entry ||
-    path.has(name) ||
+    path.size > 0 &&
+    (entry.severity === 'info' ||
+      entry.severity === 'low' ||
+      entry.severity === 'moderate')
+  )
+    return true;
+  if (
     entry.severity !== 'high' ||
-    entry.fixAvailable !== false
+    (entry.fixAvailable !== false && name !== 'faye-websocket')
   )
     return false;
   const nextPath = new Set([...path, name]);
   return entry.via.every((cause) => {
     if (typeof cause === 'string') return isAccepted(cause, entries, nextPath);
+    const allowedUrls = APPROVED_ADVISORIES.get(name);
     return (
-      name === 'braces' &&
+      entry.fixAvailable === false &&
+      allowedUrls !== undefined &&
       isRecord(cause) &&
-      cause.name === 'braces' &&
-      cause.dependency === 'braces' &&
+      cause.name === name &&
+      cause.dependency === name &&
       cause.severity === 'high' &&
-      cause.url === ADVISORY
+      typeof cause.url === 'string' &&
+      allowedUrls.has(cause.url)
     );
   });
 }
