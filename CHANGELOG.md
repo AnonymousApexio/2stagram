@@ -18,6 +18,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Variables de la charte graphique et composants de base du frontend :
   bouton, champ de formulaire, mise en page et états chargement, vide et
   erreur (#63).
+- Tables des publications et des médias (`posts`, `media`, `media_staging`,
+  `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
+  `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
+  données dans le seed de développement (#61).
 
 ### Modifié
 
