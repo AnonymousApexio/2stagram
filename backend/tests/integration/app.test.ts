@@ -85,7 +85,7 @@ describe('HTTP bootstrap', () => {
       .send('not-gzip');
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
-      code: 'INVALID_BODY',
+      code: 'VALIDATION_ERROR',
       message: 'Corps de requête invalide.',
       details: null,
     });
