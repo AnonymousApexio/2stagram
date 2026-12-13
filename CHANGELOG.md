@@ -15,6 +15,18 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Schéma Drizzle du socle (`users`, `sessions`, `password_reset_tokens`,
   `user_sanctions`), première migration, connexion SQLite avec ses pragmas,
   purge synchrone des sessions d'un compte et seed de développement (#61).
+- Variables de la charte graphique et composants de base du frontend :
+  bouton, champ de formulaire, mise en page et états chargement, vide et
+  erreur (#63).
+- Client API commun (préfixe, cookie de session, en-tête CSRF, erreurs lues
+  par code, redirection sur 401) et routage avec pages publiques, pages
+  protégées par la session et page 404 (#63).
+- Écrans d'inscription et de connexion, vérification de la session et
+  déconnexion (#64).
+- Tables des publications et des médias (`posts`, `media`, `media_staging`,
+  `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
+  `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
+  données dans le seed de développement (#61).
 
 ### Modifié
 
