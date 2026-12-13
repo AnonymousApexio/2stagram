@@ -84,6 +84,44 @@ const VALID_ROWS: Record<string, Row> = {
     post_count: 3,
     computed_at: VALID_AT,
   },
+  blocks: { blocker_id: 1, blocked_id: 2, created_at: VALID_AT },
+  friendships: {
+    low_user_id: 1,
+    high_user_id: 2,
+    requester_id: 1,
+    status: 'pending',
+    requested_at: VALID_AT,
+  },
+  conversations: {
+    id: 1,
+    name: null,
+    is_group: 0,
+    created_by_id: 1,
+    created_at: VALID_AT,
+  },
+  conversation_members: {
+    conversation_id: 1,
+    user_id: 2,
+    added_by_id: 1,
+    added_at: VALID_AT,
+  },
+  messages: {
+    id: 1,
+    conversation_id: 1,
+    author_id: 1,
+    body: 'Salut !',
+    sent_at: VALID_AT,
+  },
+  message_attachments: {
+    message_id: 1,
+    media_type: 'photo',
+    file_format: 'jpg',
+    file_path: 'attachments/1.jpg',
+    size_bytes: 1024,
+    width: 1080,
+    height: 1080,
+    created_at: VALID_AT,
+  },
 };
 
 /** Opens an isolated in-memory database with every migration applied. */
@@ -131,4 +169,16 @@ export function insertPublicationFixtures(database: Database.Database): void {
   insertValid(database, 'posts');
   insertValid(database, 'comments');
   insertValid(database, 'hashtags');
+}
+
+/** Inserts three accounts, private conversation 1 and its message 1. */
+export function insertSocialFixtures(database: Database.Database): void {
+  insertTwoUsers(database);
+  insertValid(database, 'users', {
+    id: 3,
+    username: 'camille',
+    email: 'camille@example.com',
+  });
+  insertValid(database, 'conversations');
+  insertValid(database, 'messages');
 }

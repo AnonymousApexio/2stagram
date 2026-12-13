@@ -1,12 +1,18 @@
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import { describe, expect, it } from 'vitest';
 import {
+  blocks,
   commentReactions,
   comments,
+  conversationMembers,
+  conversations,
+  friendships,
   hashtagTrends,
   hashtags,
   media,
   mediaStaging,
+  messageAttachments,
+  messages,
   nowIso,
   passwordResetTokens,
   postHashtags,
@@ -34,6 +40,12 @@ const TABLES = [
   hashtags,
   postHashtags,
   hashtagTrends,
+  blocks,
+  friendships,
+  conversations,
+  conversationMembers,
+  messages,
+  messageAttachments,
 ];
 
 describe('schema declaration', () => {

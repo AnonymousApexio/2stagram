@@ -263,6 +263,114 @@ const EXPECTED_TABLES = {
     indexes: [],
     foreignKeys: ['hashtag_id -> hashtags CASCADE'],
   },
+  blocks: {
+    columns: { blocker_id: true, blocked_id: true, created_at: true },
+    checks: ['ck_blocks_self', 'ck_blocks_created_at_format'],
+    indexes: ['idx_blocks_blocked_id'],
+    foreignKeys: ['blocked_id -> users CASCADE', 'blocker_id -> users CASCADE'],
+  },
+  friendships: {
+    columns: {
+      low_user_id: true,
+      high_user_id: true,
+      requester_id: true,
+      status: true,
+      requested_at: true,
+    },
+    checks: [
+      'ck_friendships_order',
+      'ck_friendships_requester',
+      'ck_friendships_status',
+      'ck_friendships_requested_at_format',
+    ],
+    indexes: ['idx_friendships_high_user_id'],
+    foreignKeys: [
+      'high_user_id -> users CASCADE',
+      'low_user_id -> users CASCADE',
+      'requester_id -> users CASCADE',
+    ],
+  },
+  conversations: {
+    columns: {
+      id: true,
+      name: false,
+      is_group: true,
+      created_by_id: true,
+      created_at: true,
+    },
+    checks: [
+      'ck_conversations_is_group',
+      'ck_conversations_name',
+      'ck_conversations_created_at_format',
+    ],
+    indexes: [],
+    foreignKeys: ['created_by_id -> users NO ACTION'],
+  },
+  conversation_members: {
+    columns: {
+      conversation_id: true,
+      user_id: true,
+      added_by_id: true,
+      added_at: true,
+      last_read_at: false,
+    },
+    checks: [
+      'ck_conversation_members_added_at_format',
+      'ck_conversation_members_last_read_at_format',
+    ],
+    indexes: ['idx_conversation_members_user_id'],
+    foreignKeys: [
+      'added_by_id -> users NO ACTION',
+      'conversation_id -> conversations CASCADE',
+      'user_id -> users CASCADE',
+    ],
+  },
+  messages: {
+    columns: {
+      id: true,
+      conversation_id: true,
+      author_id: true,
+      body: false,
+      sent_at: true,
+      deleted_at: false,
+    },
+    checks: [
+      'ck_messages_body',
+      'ck_messages_sent_at_format',
+      'ck_messages_deleted_at_format',
+    ],
+    indexes: ['idx_messages_conversation_id_sent_at_id'],
+    foreignKeys: [
+      'author_id -> users CASCADE',
+      'conversation_id -> conversations CASCADE',
+    ],
+  },
+  message_attachments: {
+    columns: {
+      id: true,
+      message_id: true,
+      media_type: true,
+      file_format: true,
+      file_path: true,
+      size_bytes: true,
+      width: false,
+      height: false,
+      duration_seconds: false,
+      created_at: true,
+    },
+    checks: [
+      'ck_message_attachments_media_type',
+      'ck_message_attachments_file_format',
+      'ck_message_attachments_type_format',
+      'ck_message_attachments_size_bytes',
+      'ck_message_attachments_duration_seconds',
+      'ck_message_attachments_dimensions',
+      'ck_message_attachments_file_path',
+      'ck_message_attachments_created_at_format',
+    ],
+    indexes: ['uq_message_attachments_message_id'],
+    foreignKeys: ['message_id -> messages CASCADE'],
+  },
 } as const;
 
 const TABLE_NAMES = Object.keys(EXPECTED_TABLES).sort();
