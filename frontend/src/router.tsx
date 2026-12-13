@@ -1,31 +1,23 @@
-import type { ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { LOGIN_PATH, RequireAuth } from './components/RequireAuth';
-import { PageLayout } from './components/ui/PageLayout';
+import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { RegisterPage } from './pages/RegisterPage';
 
 /** Path of the sign-up page. */
 export const REGISTER_PATH = '/inscription';
-
-// Temporary screens, replaced by the approved pages of #64 and the next waves.
-function pendingScreen(title: string): ReactNode {
-  return (
-    <PageLayout title={title} width="narrow">
-      <p>Écran en cours d’intégration.</p>
-    </PageLayout>
-  );
-}
 
 /**
  * Application routes: public pages (login, sign-up), pages behind
  * {@link RequireAuth}, and the 404 page for every other address.
  */
 export const appRoutes: RouteObject[] = [
-  { path: LOGIN_PATH, element: pendingScreen('Connexion') },
-  { path: REGISTER_PATH, element: pendingScreen('Inscription') },
+  { path: LOGIN_PATH, element: <LoginPage /> },
+  { path: REGISTER_PATH, element: <RegisterPage /> },
   {
     element: <RequireAuth />,
-    children: [{ index: true, element: pendingScreen('Accueil') }],
+    children: [{ index: true, element: <HomePage /> }],
   },
   { path: '*', element: <NotFoundPage /> },
 ];
