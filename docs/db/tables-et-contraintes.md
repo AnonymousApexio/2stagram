@@ -3,7 +3,7 @@
 **Projet** : 2stagram — SAÉ 5.02
 **Responsable** : Kleiton Kitani (Admin BDD)
 **SGBD** : SQLite via `better-sqlite3`, ORM Drizzle
-**Version** : 4.8 — 1er octobre 2026
+**Version** : 4.9 — 13 décembre 2026
 23 tables, 64 décisions, aucune en suspens. Le récapitulatif fonctionnel est aligné en version 2 (§0.2).
 Reste un point ouvert, la réinitialisation du mot de passe par SMS
 (récapitulatif, « Décisions ouvertes »).
@@ -119,7 +119,7 @@ fichier à modifier.**
 | `ck_users_role`                                                         | `user`, `moderator`, `admin`                       |
 | `ck_users_post_visibility`, `ck_users_group_invite_policy`              | `public`, `friends`                                |
 | `ck_media_media_type`, `ck_message_attachments_media_type`              | `photo`, `video`                                   |
-| `ck_media_file_format`, `ck_message_attachments_file_format`            | les huit formats                                   |
+| `ck_media_file_format`, `ck_message_attachments_file_format`            | les six formats du §4.7                            |
 | `ck_post_reactions_reaction_type`, `ck_comment_reactions_reaction_type` | `like`, `dislike`                                  |
 | `ck_user_sanctions_sanction_type`                                       | `warning`, `ban`                                   |
 | `ck_reports_target_type`                                                | `post`, `comment`, `user`                          |
@@ -395,9 +395,8 @@ détruite, requête refusée.
 | `idx_password_reset_tokens_user_id`, `_expires_at` | Recherche, purge              |
 | `ck_password_reset_tokens_*_format`                | Trois dates — **[à livrer]**  |
 
-**Le token en clair n'est jamais stocké.** **[récap]** Le lien part sur ce qui
-est renseigné ; si les deux le sont, l'utilisateur choisit. Réinitialiser
-déconnecte toutes les sessions.
+**Le token en clair n'est jamais stocké.** **[récap]** La réinitialisation,
+différée au-delà de la vague 1, déconnecte toutes les sessions.
 
 > **C'est cette fonctionnalité qui justifie D52**, et que **D56** protège : un
 > doublon de compte sur une même boîte enverrait le lien au mauvais.
@@ -410,8 +409,8 @@ déconnecte toutes les sessions.
 | --------------------- | --------------- | ------------------------------------------------------- |
 | `id`                  | `INTEGER` PK NN | Identifiant interne                                     |
 | `username`            | `TEXT` NN       | Pseudo public. **Casse conservée**                      |
-| `email`               | `TEXT`          | Contact et connexion, **en minuscules**                 |
-| `phone`               | `TEXT`          | Contact et connexion, E.164                             |
+| `email`               | `TEXT`          | Obligatoire sauf anonymisation, en minuscules           |
+| `phone`               | `TEXT`          | Facultatif, au format E.164                             |
 | `password_hash`       | `TEXT` NN       | Chaîne PHC argon2id, **sel inclus**                     |
 | `bio`                 | `TEXT`          | 500 caractères maximum                                  |
 | `avatar_path`         | `TEXT`          | Chemin, 512 caractères maximum — **[D61]**              |
@@ -421,27 +420,25 @@ déconnecte toutes les sessions.
 | `deleted_at`          | `TEXT`          | Date d'anonymisation                                    |
 | `created_at`          | `TEXT` NN       | Date d'inscription                                      |
 
-| Index et contraintes                                        | Rôle                                                           |
-| ----------------------------------------------------------- | -------------------------------------------------------------- |
-| `uq_users_username`                                         | `COLLATE NOCASE`. **Non partiel**                              |
-| `uq_users_email`, `uq_users_phone`                          | Partiels                                                       |
-| `ck_users_username`                                         | Longueur, jeu, **au moins une lettre**, préfixe réservé        |
-| `ck_users_email`                                            | Casse **ASCII**, longueur, forme, un seul `@`                  |
-| `ck_users_phone`                                            | Format E.164                                                   |
-| `ck_users_contact`                                          | **Un mail ou un téléphone**, sauf compte anonymisé — **[D52]** |
-| `ck_users_bio`, `ck_users_avatar_path`                      | Longueurs — **[D61]**                                          |
-| `ck_users_role`, `_post_visibility`, `_group_invite_policy` | Énumérations                                                   |
-| `ck_users_*_format`                                         | Deux dates                                                     |
+| Index et contraintes                                        | Rôle                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| `uq_users_username`                                         | `COLLATE NOCASE`. **Non partiel**                         |
+| `uq_users_email`, `uq_users_phone`                          | Partiels                                                  |
+| `ck_users_username`                                         | Longueur, jeu, **au moins une lettre**, préfixe réservé   |
+| `ck_users_email`                                            | Casse **ASCII**, longueur, forme, un seul `@`             |
+| `ck_users_phone`                                            | Format E.164                                              |
+| `ck_users_contact`                                          | **E-mail obligatoire**, sauf compte anonymisé — **[D52]** |
+| `ck_users_bio`, `ck_users_avatar_path`                      | Longueurs — **[D61]**                                     |
+| `ck_users_role`, `_post_visibility`, `_group_invite_policy` | Énumérations                                              |
+| `ck_users_*_format`                                         | Deux dates                                                |
 
 _(Tout est `[à livrer]` ; SQL en §10.)_
 
 #### Le contact obligatoire — **[D52]**
 
-La contrainte s'appelait `ck_users_identifier` et prétendait garantir « au
-moins un identifiant de connexion ». **Elle ne le faisait pas** : le pseudo en
-est un, et il est `NOT NULL`. Ce qu'elle impose, c'est **un moyen de contact
-en plus du pseudo** — parce que la réinitialisation du mot de passe a besoin
-d'un canal (§4.2).
+À l’inscription, l’adresse e-mail est obligatoire. Le téléphone reste
+facultatif et peut servir à la connexion. Il ne remplace pas l’adresse
+e-mail dans `ck_users_contact` (décision du #61).
 
 `deleted_at` et les identifiants sont écrits **dans le même `UPDATE`** (§3.8).
 
@@ -838,24 +835,24 @@ seule racine laissait passer le cas indirect.
 > `size_bytes` et `duration_seconds` étaient bornés. Le principe affiché est
 > « la base refuse ce que le code oublie » : une ligne de plus le tient.
 
-| Catégorie | `media_type` | Formats                                    |
-| --------- | ------------ | ------------------------------------------ |
-| Images    | `photo`      | `jpg`, `jpeg`, `png`, `webp`, `gif`, `svg` |
-| Vidéos    | `video`      | `mp4`, `webm`                              |
+| Catégorie | `media_type` | Formats                             |
+| --------- | ------------ | ----------------------------------- |
+| Images    | `photo`      | `jpg`, `jpeg`, `png`, `webp`, `gif` |
+| Vidéos    | `video`      | `mp4`                               |
 
 **Le format réel est vérifié à la réception**, la taille **avant et après
 traitement**, et la valeur est définie **à un seul endroit du code**.
 
-> **Le SVG est retenu, avec trois protections obligatoires** : assainissement
-> avant stockage, CSP sur la route média, détection spécifique.
+Le SVG et le WebM sont refusés pour les publications, les avatars et les
+pièces jointes (#61). Les pièces jointes suivent les mêmes contraintes de
+format que les publications.
 
 #### Chaîne d'assainissement — **[D9]** **[D29]** **[D43]**
 
-| Type         | Traitement                                     |
-| ------------ | ---------------------------------------------- |
-| Image bitmap | Ré-encodage sharp, **EXIF supprimé**           |
-| SVG          | Assainissement, **métadonnées XML supprimées** |
-| Vidéo        | **exiftool en remux**, sans recompression      |
+| Type         | Traitement                                |
+| ------------ | ----------------------------------------- |
+| Image bitmap | Ré-encodage sharp, **EXIF supprimé**      |
+| Vidéo        | **exiftool en remux**, sans recompression |
 
 Elle s'applique aux **médias, aux pièces jointes et aux avatars**. L'upload
 brut est supprimé après traitement.
@@ -1006,6 +1003,7 @@ remplacés**.
 | ------------------------------------------------------- | --------------------------------------------------------------- |
 | `pk_post_reactions`                                     | **Clé composite** — remplace `id` et l'ancien `uq_` — **[D63]** |
 | `idx_post_reactions_post_id`                            | Compter les réactions                                           |
+| `idx_comment_reactions_comment_id`                      | Compter les réactions à un commentaire                          |
 | `ck_post_reactions_reaction_type`, `_created_at_format` | —                                                               |
 
 L'upsert de D26 est inchangé : le `ON CONFLICT (user_id, post_id)` vise
@@ -1307,12 +1305,13 @@ blocage.
 | `is_read`                               | `INTEGER` NN    | 0 ou 1                             |
 | `created_at`                            | `TEXT` NN       | Date                               |
 
-| Index et contraintes                                                 | Rôle                                 |
-| -------------------------------------------------------------------- | ------------------------------------ |
-| `idx_notifications_recipient_id_is_read_created_at`                  | **Compteur de non lues**             |
-| `idx_notifications_recipient_id_created_at`                          | **Page dédiée**                      |
-| `ck_notifications_target`                                            | Au plus une cible, cohérente — §10.3 |
-| `ck_notifications_self`, `_notification_type`, `_is_read`, `_format` | —                                    |
+| Index et contraintes                                                 | Rôle                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `idx_notifications_recipient_id_is_read_created_at`                  | **Compteur de non lues**                                      |
+| `idx_notifications_report_id`                                        | Retrouver les notifications lors de la purge d’un signalement |
+| `idx_notifications_recipient_id_created_at`                          | **Page dédiée**                                               |
+| `ck_notifications_target`                                            | Au plus une cible, cohérente — §10.3                          |
+| `ck_notifications_self`, `_notification_type`, `_is_read`, `_format` | —                                                             |
 
 > Le premier index ne sert **pas** la page dédiée : celle-ci liste les deux
 > valeurs de `is_read` triées par date, et SQLite trierait en mémoire.
@@ -1518,9 +1517,9 @@ seul fichier cohérent**, WAL rejoué dedans.
 | Médias de publications | `postVisible()`, **ou `accesModeration()`**         |
 | Pièces jointes         | **L'appartenance à la conversation**, et le blocage |
 
-Les deux portent la **CSP restrictive** exigée par le SVG, ne servent que des
-fichiers assainis (§4.7), et suivent **D58** : contrôle d'accès avant toute
-réponse conditionnelle.
+Les deux routes appliquent une **CSP restrictive** et ne servent que des
+fichiers assainis (§4.7). Elles contrôlent l’accès avant toute réponse
+conditionnelle (**D58**).
 
 ---
 
@@ -1634,7 +1633,7 @@ directement**, à chaque niveau, à chaque requête.
 | Tolérer `ENOENT` des deux côtés                                                      | Balayeur et `unlink` peuvent viser le même fichier |
 | Effacer une seule fois si `display_path` = `sanitized_path`                          | Sinon second `unlink` en erreur                    |
 | Vérifier le format réel, et la taille **avant et après** traitement                  | Un ré-encodage peut faire grossir                  |
-| Appliquer la chaîne d'assainissement aux **pièces jointes et aux avatars** **[D43]** | EXIF et SVG, mêmes risques                         |
+| Appliquer la chaîne d'assainissement aux **pièces jointes et aux avatars** **[D43]** | Suppression des métadonnées                        |
 
 ### Requêtes à encapsuler
 
@@ -1684,13 +1683,13 @@ CHECK (phone IS NULL OR (
     AND NOT substr(phone, 2) GLOB '*[^0-9]*'
     AND length(phone) BETWEEN 8 AND 16))
 
-CHECK (deleted_at IS NOT NULL OR email IS NOT NULL OR phone IS NOT NULL) -- ck_users_contact [D52]
+CHECK (deleted_at IS NOT NULL OR email IS NOT NULL) -- ck_users_contact [D52]
 CHECK (bio IS NULL OR length(bio) BETWEEN 1 AND 500)
 CHECK (avatar_path IS NULL OR length(avatar_path) BETWEEN 1 AND 512)     -- [D61]
 
 -- énumérations restantes
 CHECK (media_type IN ('photo', 'video'))
-CHECK (file_format IN ('jpg','jpeg','png','webp','gif','svg','mp4','webm'))
+CHECK (file_format IN ('jpg','jpeg','png','webp','gif','mp4'))
 CHECK (reaction_type IN ('like', 'dislike'))
 CHECK (sanction_type IN ('warning', 'ban'))
 CHECK (target_type IN ('post', 'comment', 'user'))                       -- reports
@@ -1762,8 +1761,8 @@ forme, pas la validité de la date** (§3.7).
 
 ```sql
 -- ck_media_type_format  (et ck_message_attachments_type_format, identique)
-CHECK ((media_type = 'photo' AND file_format IN ('jpg','jpeg','png','webp','gif','svg'))
-    OR (media_type = 'video' AND file_format IN ('mp4','webm')))
+CHECK ((media_type = 'photo' AND file_format IN ('jpg','jpeg','png','webp','gif'))
+    OR (media_type = 'video' AND file_format IN ('mp4')))
 
 CHECK (duration_seconds IS NULL
     OR (media_type = 'video' AND duration_seconds > 0))                  -- ck_*_duration_seconds
@@ -1848,6 +1847,7 @@ CREATE INDEX idx_posts_source_post_id ON posts (source_post_id);
 
 CREATE INDEX idx_blocks_blocked_id ON blocks (blocked_id);               -- [D48]
 CREATE INDEX idx_post_reactions_post_id ON post_reactions (post_id);
+CREATE INDEX idx_comment_reactions_comment_id ON comment_reactions (comment_id);
 CREATE INDEX idx_conversation_members_user_id ON conversation_members (user_id);
 CREATE INDEX idx_messages_conversation_id_sent_at_id
   ON messages (conversation_id, sent_at, id);
@@ -1855,6 +1855,7 @@ CREATE INDEX idx_messages_conversation_id_sent_at_id
 CREATE INDEX idx_reports_post_id ON reports (post_id) WHERE post_id IS NOT NULL;
 -- idem comment_id, reported_user_id
 
+CREATE INDEX idx_notifications_report_id ON notifications (report_id);
 CREATE INDEX idx_notifications_recipient_id_created_at
   ON notifications (recipient_id, created_at);
 CREATE INDEX idx_sessions_user_id

@@ -1,6 +1,6 @@
 # Schéma de base de données — 2stagram
 
-**Version 4.8 — 1er octobre 2026.** **Référence pour les
+**Version 4.9 — 13 décembre 2026.** **Référence pour les
 autres documents du projet.**
 
 La documentation tient en **deux fichiers, plus cette carte**. Ils forment un
@@ -67,7 +67,7 @@ Outils dont le schéma dépend, en plus de la stack du projet.
 | Dépendance                   | Pourquoi                                   | Statut                                     |
 | ---------------------------- | ------------------------------------------ | ------------------------------------------ |
 | `libphonenumber-js` (`/max`) | Numéros au format E.164, France par défaut | **Validé**                                 |
-| Assainissement SVG           | XSS stocké                                 | À la charge du service média               |
+| Formats des médias           | JPEG, PNG, WebP, GIF, MP4                  | SVG et WebM exclus (#61)                   |
 | **exiftool**                 | Métadonnées vidéo, en remux                | **Validé**, `libimage-exiftool-perl`       |
 | Extension **JSON1**          | `idx_sessions_user_id`                     | Active par défaut, à vérifier au démarrage |
 | Client SMTP, fournisseur SMS | Réinitialisation du mot de passe           | Différés                                   |

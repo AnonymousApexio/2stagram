@@ -30,6 +30,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Documentation BDD v4.9 (#61) : e-mail obligatoire, formats des médias
+  et index des réactions aux commentaires et des notifications.
 - Runtime Node 24 natif pour toutes les actions de CI, documentation et E2E,
   avec versions épinglées par SHA.
 - Périmètre du socle relié au plan du projet, sept portes alignées sur la
