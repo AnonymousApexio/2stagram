@@ -34,6 +34,56 @@ const VALID_ROWS: Record<string, Row> = {
     reason: 'spam',
     created_at: VALID_AT,
   },
+  posts: {
+    id: 1,
+    user_id: 1,
+    caption: 'Mon chat au soleil',
+    published_at: VALID_AT,
+  },
+  media: {
+    post_id: 1,
+    media_type: 'photo',
+    file_format: 'jpg',
+    sanitized_path: 'media/1.jpg',
+    display_path: 'media/1.jpg',
+    size_bytes: 1024,
+    width: 1080,
+    height: 1080,
+    created_at: VALID_AT,
+  },
+  media_staging: {
+    file_path: 'staging/1.jpg',
+    state: 'staged',
+    created_at: VALID_AT,
+  },
+  saved_posts: { user_id: 2, post_id: 1, saved_at: VALID_AT },
+  comments: {
+    id: 1,
+    post_id: 1,
+    user_id: 2,
+    body: 'Trop mignon !',
+    created_at: VALID_AT,
+  },
+  post_reactions: {
+    user_id: 2,
+    post_id: 1,
+    reaction_type: 'like',
+    created_at: VALID_AT,
+  },
+  comment_reactions: {
+    user_id: 1,
+    comment_id: 1,
+    reaction_type: 'like',
+    created_at: VALID_AT,
+  },
+  hashtags: { id: 1, name: 'chat', created_at: VALID_AT },
+  post_hashtags: { post_id: 1, hashtag_id: 1 },
+  hashtag_trends: {
+    hashtag_id: 1,
+    period: '7d',
+    post_count: 3,
+    computed_at: VALID_AT,
+  },
 };
 
 /** Opens an isolated in-memory database with every migration applied. */
@@ -73,4 +123,12 @@ export function insertTwoUsers(database: Database.Database): void {
     email: 'moderator@example.com',
     role: 'moderator',
   });
+}
+
+/** Inserts two accounts, post 1 by account 1, comment 1 and hashtag 1. */
+export function insertPublicationFixtures(database: Database.Database): void {
+  insertTwoUsers(database);
+  insertValid(database, 'posts');
+  insertValid(database, 'comments');
+  insertValid(database, 'hashtags');
 }
