@@ -60,6 +60,8 @@ export const REACTION_TYPES = ['like', 'dislike'] as const;
 export const STAGING_STATES = ['staged', 'orphaned'] as const;
 /** Trend windows. */
 export const TREND_PERIODS = ['7d'] as const;
+/** States of a friendship [D49]. */
+export const FRIENDSHIP_STATUSES = ['pending', 'accepted'] as const;
 
 function sqlList(values: readonly string[]): SQL {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
@@ -67,6 +69,58 @@ function sqlList(values: readonly string[]): SQL {
 
 function requiredLength(column: AnySQLiteColumn, maxLength: number): SQL {
   return sql`length(${column}) BETWEEN 1 AND ${sql.raw(String(maxLength))}`;
+}
+
+/** Columns shared by `media` and `message_attachments`. */
+interface FileColumns {
+  mediaType: AnySQLiteColumn;
+  fileFormat: AnySQLiteColumn;
+  sizeBytes: AnySQLiteColumn;
+  width: AnySQLiteColumn;
+  height: AnySQLiteColumn;
+  durationSeconds: AnySQLiteColumn;
+}
+
+/**
+ * Checks identical on both file tables (docs/db §10.3).
+ *
+ * @param tableName Prefix of the constraint names.
+ * @param table Columns of the table.
+ * @returns The type, format, size, duration and dimension checks.
+ */
+function fileChecks(tableName: string, table: FileColumns) {
+  return [
+    check(
+      `ck_${tableName}_media_type`,
+      sql`${table.mediaType} IN (${sqlList(MEDIA_TYPES)})`,
+    ),
+    check(
+      `ck_${tableName}_file_format`,
+      sql`${table.fileFormat} IN (${sqlList(FILE_FORMATS)})`,
+    ),
+    check(
+      `ck_${tableName}_type_format`,
+      sql`(${table.mediaType} = 'photo' AND ${table.fileFormat} IN (${sqlList(PHOTO_FORMATS)}))
+        OR (${table.mediaType} = 'video' AND ${table.fileFormat} IN (${sqlList(VIDEO_FORMATS)}))`,
+    ),
+    check(
+      `ck_${tableName}_size_bytes`,
+      sql`${table.sizeBytes} BETWEEN 1 AND ${sql.raw(String(MAX_FILE_SIZE_BYTES))}`,
+    ),
+    check(
+      `ck_${tableName}_duration_seconds`,
+      sql`${table.durationSeconds} IS NULL
+        OR (${table.mediaType} = 'video' AND ${table.durationSeconds} > 0)`,
+    ),
+    // The IS NOT NULL are required: width = 800 with height NULL would make
+    // "true AND NULL", that is NULL, and a CHECK that yields NULL passes.
+    check(
+      `ck_${tableName}_dimensions`,
+      sql`(${table.width} IS NULL AND ${table.height} IS NULL)
+        OR (${table.width} IS NOT NULL AND ${table.height} IS NOT NULL
+          AND ${table.width} > 0 AND ${table.height} > 0)`,
+    ),
+  ];
 }
 
 /** Server-side sessions read by the express-session store (docs/db §4.1). */
@@ -311,36 +365,7 @@ export const media = sqliteTable(
   },
   (table) => [
     uniqueIndex('uq_media_post_id').on(table.postId),
-    check(
-      'ck_media_media_type',
-      sql`${table.mediaType} IN (${sqlList(MEDIA_TYPES)})`,
-    ),
-    check(
-      'ck_media_file_format',
-      sql`${table.fileFormat} IN (${sqlList(FILE_FORMATS)})`,
-    ),
-    check(
-      'ck_media_type_format',
-      sql`(${table.mediaType} = 'photo' AND ${table.fileFormat} IN (${sqlList(PHOTO_FORMATS)}))
-        OR (${table.mediaType} = 'video' AND ${table.fileFormat} IN (${sqlList(VIDEO_FORMATS)}))`,
-    ),
-    check(
-      'ck_media_size_bytes',
-      sql`${table.sizeBytes} BETWEEN 1 AND ${sql.raw(String(MAX_FILE_SIZE_BYTES))}`,
-    ),
-    check(
-      'ck_media_duration_seconds',
-      sql`${table.durationSeconds} IS NULL
-        OR (${table.mediaType} = 'video' AND ${table.durationSeconds} > 0)`,
-    ),
-    // The IS NOT NULL are required: width = 800 with height NULL would make
-    // "true AND NULL", that is NULL, and a CHECK that yields NULL passes.
-    check(
-      'ck_media_dimensions',
-      sql`(${table.width} IS NULL AND ${table.height} IS NULL)
-        OR (${table.width} IS NOT NULL AND ${table.height} IS NOT NULL
-          AND ${table.width} > 0 AND ${table.height} > 0)`,
-    ),
+    ...fileChecks('media', table),
     check('ck_media_sanitized_path', requiredLength(table.sanitizedPath, 512)),
     check('ck_media_display_path', requiredLength(table.displayPath, 512)),
     check(
@@ -551,5 +576,173 @@ export const hashtagTrends = sqliteTable(
     ),
     check('ck_hashtag_trends_post_count', sql`${table.postCount} >= 0`),
     requiredDate('ck_hashtag_trends_computed_at_format', table.computedAt),
+  ],
+);
+
+/** Blocks, stored one way and read both ways (docs/db §4.5, D48). */
+export const blocks = sqliteTable(
+  'blocks',
+  {
+    blockerId: integer('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: integer('blocked_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_blocks',
+      columns: [table.blockerId, table.blockedId],
+    }),
+    index('idx_blocks_blocked_id').on(table.blockedId),
+    check('ck_blocks_self', sql`${table.blockerId} <> ${table.blockedId}`),
+    requiredDate('ck_blocks_created_at_format', table.createdAt),
+  ],
+);
+
+/**
+ * One row per pair, smallest id first (docs/db §4.13, D37, D49).
+ * Callers order the pair with Math.min and Math.max.
+ */
+export const friendships = sqliteTable(
+  'friendships',
+  {
+    lowUserId: integer('low_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    highUserId: integer('high_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    requesterId: integer('requester_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: FRIENDSHIP_STATUSES }).notNull(),
+    requestedAt: text('requested_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_friendships',
+      columns: [table.lowUserId, table.highUserId],
+    }),
+    index('idx_friendships_high_user_id').on(table.highUserId),
+    check(
+      'ck_friendships_order',
+      sql`${table.lowUserId} < ${table.highUserId}`,
+    ),
+    check(
+      'ck_friendships_requester',
+      sql`${table.requesterId} IN (${table.lowUserId}, ${table.highUserId})`,
+    ),
+    check(
+      'ck_friendships_status',
+      sql`${table.status} IN (${sqlList(FRIENDSHIP_STATUSES)})`,
+    ),
+    requiredDate('ck_friendships_requested_at_format', table.requestedAt),
+  ],
+);
+
+/** Private and group conversations (docs/db §4.14). */
+export const conversations = sqliteTable(
+  'conversations',
+  {
+    id: integer('id').primaryKey(),
+    name: text('name'),
+    isGroup: integer('is_group', { mode: 'boolean' }).notNull(),
+    createdById: integer('created_by_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'no action' }),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    check('ck_conversations_is_group', sql`${table.isGroup} IN (0, 1)`),
+    check('ck_conversations_name', optionalLength(table.name, 100)),
+    requiredDate('ck_conversations_created_at_format', table.createdAt),
+  ],
+);
+
+/** Members of a conversation; unread counts are computed, never stored [D16]. */
+export const conversationMembers = sqliteTable(
+  'conversation_members',
+  {
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addedById: integer('added_by_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'no action' }),
+    addedAt: text('added_at').notNull().$defaultFn(nowIso),
+    lastReadAt: text('last_read_at'),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_conversation_members',
+      columns: [table.conversationId, table.userId],
+    }),
+    index('idx_conversation_members_user_id').on(table.userId),
+    requiredDate('ck_conversation_members_added_at_format', table.addedAt),
+    optionalDate(
+      'ck_conversation_members_last_read_at_format',
+      table.lastReadAt,
+    ),
+  ],
+);
+
+/** Messages; only their author deletes them, hence no deleted_by_id. */
+export const messages = sqliteTable(
+  'messages',
+  {
+    id: integer('id').primaryKey(),
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    authorId: integer('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body'),
+    sentAt: text('sent_at').notNull().$defaultFn(nowIso),
+    deletedAt: text('deleted_at'),
+  },
+  (table) => [
+    index('idx_messages_conversation_id_sent_at_id').on(
+      table.conversationId,
+      table.sentAt,
+      table.id,
+    ),
+    check('ck_messages_body', optionalLength(table.body, 5000)),
+    requiredDate('ck_messages_sent_at_format', table.sentAt),
+    optionalDate('ck_messages_deleted_at_format', table.deletedAt),
+  ],
+);
+
+/** Sanitised file attached to a message (docs/db §4.14, D10, D36, D43). */
+export const messageAttachments = sqliteTable(
+  'message_attachments',
+  {
+    id: integer('id').primaryKey(),
+    messageId: integer('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    mediaType: text('media_type', { enum: MEDIA_TYPES }).notNull(),
+    fileFormat: text('file_format', { enum: FILE_FORMATS }).notNull(),
+    filePath: text('file_path').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    width: integer('width'),
+    height: integer('height'),
+    durationSeconds: integer('duration_seconds'),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    uniqueIndex('uq_message_attachments_message_id').on(table.messageId),
+    ...fileChecks('message_attachments', table),
+    check(
+      'ck_message_attachments_file_path',
+      requiredLength(table.filePath, 512),
+    ),
+    requiredDate('ck_message_attachments_created_at_format', table.createdAt),
   ],
 );
