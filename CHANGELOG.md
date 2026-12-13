@@ -21,6 +21,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Client API commun (préfixe, cookie de session, en-tête CSRF, erreurs lues
   par code, redirection sur 401) et routage avec pages publiques, pages
   protégées par la session et page 404 (#63).
+- Tables des publications et des médias (`posts`, `media`, `media_staging`,
+  `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
+  `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
+  données dans le seed de développement (#61).
 
 ### Modifié
 
