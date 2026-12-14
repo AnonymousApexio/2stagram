@@ -188,7 +188,7 @@ describe('HTTP /api/v1/auth', () => {
       .post('/api/v1/auth/login')
       .set(CSRF_HEADERS)
       .send({ identifier: 'AnaxAB', password: 'mauvais-mot-de-passe' })
-      .expect(403);
+      .expect(401);
 
     const rateLimited = await request(app)
       .post('/api/v1/auth/login')
