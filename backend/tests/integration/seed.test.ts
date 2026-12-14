@@ -10,8 +10,19 @@ function seedAndRead(): unknown[][] {
     environment: 'development',
     passwordHash: PASSWORD_HASH,
   });
-  return ['users', 'posts', 'media', 'comments', 'post_reactions'].map(
-    (table) => database.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
+  return [
+    'users',
+    'posts',
+    'media',
+    'comments',
+    'post_reactions',
+    'friendships',
+    'blocks',
+    'conversation_members',
+    'messages',
+    'message_attachments',
+  ].map((table) =>
+    database.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
   );
 }
 

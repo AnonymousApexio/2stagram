@@ -1,9 +1,15 @@
 import { faker } from '@faker-js/faker';
 import {
+  blocks,
   commentReactions,
   comments,
+  conversationMembers,
+  conversations,
+  friendships,
   hashtags,
   media,
+  messageAttachments,
+  messages,
   postHashtags,
   postReactions,
   posts,
@@ -143,6 +149,93 @@ function buildPublications(): Publications {
   return result;
 }
 
+/** Date `minutes` after the reference date, so messages stay in order. */
+function minutesAfterReference(minutes: number): string {
+  return new Date(REFERENCE_DATE.getTime() + minutes * 60_000).toISOString();
+}
+
+/**
+ * Friends, one block, a private conversation and a group (docs/db §4.5,
+ * §4.13, §4.14). Accounts 9 and 10 block each other and share nothing.
+ */
+function buildSocial() {
+  const at = minutesAfterReference;
+  const conversationMessages = [
+    { conversationId: 1, authorId: 1 },
+    { conversationId: 1, authorId: 2 },
+    { conversationId: 2, authorId: 3 },
+    { conversationId: 2, authorId: 4 },
+    { conversationId: 2, authorId: 5 },
+  ].map((message, index) => ({
+    id: index + 1,
+    ...message,
+    body: faker.lorem.sentence(),
+    sentAt: at(index + 10),
+  }));
+  return {
+    friendships: [
+      {
+        lowUserId: 1,
+        highUserId: 2,
+        requesterId: 1,
+        status: 'accepted' as const,
+      },
+      {
+        lowUserId: 2,
+        highUserId: 3,
+        requesterId: 3,
+        status: 'accepted' as const,
+      },
+      {
+        lowUserId: 3,
+        highUserId: 5,
+        requesterId: 5,
+        status: 'accepted' as const,
+      },
+      {
+        lowUserId: 1,
+        highUserId: 4,
+        requesterId: 4,
+        status: 'pending' as const,
+      },
+    ].map((row): typeof friendships.$inferInsert => ({
+      ...row,
+      requestedAt: at(1),
+    })),
+    blocks: [{ blockerId: 9, blockedId: 10, createdAt: at(2) }],
+    conversations: [
+      { id: 1, name: null, isGroup: false, createdById: 1, createdAt: at(3) },
+      {
+        id: 2,
+        name: 'Sortie photo',
+        isGroup: true,
+        createdById: 3,
+        createdAt: at(4),
+      },
+    ],
+    members: [
+      { conversationId: 1, userId: 1, addedById: 1, lastReadAt: at(11) },
+      { conversationId: 1, userId: 2, addedById: 1, lastReadAt: null },
+      { conversationId: 2, userId: 3, addedById: 3, lastReadAt: null },
+      { conversationId: 2, userId: 4, addedById: 3, lastReadAt: null },
+      { conversationId: 2, userId: 5, addedById: 3, lastReadAt: null },
+    ].map((row) => ({ ...row, addedAt: at(5) })),
+    messages: conversationMessages,
+    attachments: [
+      {
+        messageId: 2,
+        mediaType: 'photo' as const,
+        fileFormat: 'jpg' as const,
+        filePath: 'attachments/seed-2.jpg',
+        sizeBytes: 250_000,
+        width: 1080,
+        height: 1350,
+        createdAt: at(11),
+      },
+    ],
+  };
+}
+
 /**
  * Fills an empty database with reproducible development data: the same
  * accounts on every run, thanks to a fixed seed and reference date.
@@ -160,6 +253,7 @@ export function seedDatabase(
   faker.setDefaultRefDate(REFERENCE_DATE);
   const seededUsers = buildUsers(options.passwordHash);
   const publications = buildPublications();
+  const social = buildSocial();
   const db = drizzle({ client: database });
   database.transaction(() => {
     db.insert(users).values(seededUsers).run();
@@ -188,5 +282,11 @@ export function seedDatabase(
     db.insert(postReactions).values(publications.postReactions).run();
     db.insert(commentReactions).values(publications.commentReactions).run();
     db.insert(savedPosts).values(publications.savedPosts).run();
+    db.insert(friendships).values(social.friendships).run();
+    db.insert(blocks).values(social.blocks).run();
+    db.insert(conversations).values(social.conversations).run();
+    db.insert(conversationMembers).values(social.members).run();
+    db.insert(messages).values(social.messages).run();
+    db.insert(messageAttachments).values(social.attachments).run();
   })();
 }

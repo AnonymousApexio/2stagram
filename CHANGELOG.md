@@ -27,6 +27,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
   `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
   données dans le seed de développement (#61).
+- Tables du social et de la messagerie (`blocks`, `friendships`,
+  `conversations`, `conversation_members`, `messages`, `message_attachments`),
+  leur migration et leurs données dans le seed de développement (#61).
 
 ### Modifié
 
