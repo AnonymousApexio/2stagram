@@ -1,0 +1,2767 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "387d0da2-1141-42d1-a52c-2abd37c602a6",
+  "prevId": "41ef6f17-343c-46b3-9e33-0e11d9bbc8da",
+  "tables": {
+    "blocks": {
+      "name": "blocks",
+      "columns": {
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "blocked_id": {
+          "name": "blocked_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_blocks_blocked_id": {
+          "name": "idx_blocks_blocked_id",
+          "columns": [
+            "blocked_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "blocks_blocker_id_users_id_fk": {
+          "name": "blocks_blocker_id_users_id_fk",
+          "tableFrom": "blocks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "blocks_blocked_id_users_id_fk": {
+          "name": "blocks_blocked_id_users_id_fk",
+          "tableFrom": "blocks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "blocked_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_blocks": {
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ],
+          "name": "pk_blocks"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_blocks_self": {
+          "name": "ck_blocks_self",
+          "value": "\"blocks\".\"blocker_id\" <> \"blocks\".\"blocked_id\""
+        },
+        "ck_blocks_created_at_format": {
+          "name": "ck_blocks_created_at_format",
+          "value": "\"blocks\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "comment_reactions": {
+      "name": "comment_reactions",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "comment_id": {
+          "name": "comment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reaction_type": {
+          "name": "reaction_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_comment_reactions_comment_id": {
+          "name": "idx_comment_reactions_comment_id",
+          "columns": [
+            "comment_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "comment_reactions_user_id_users_id_fk": {
+          "name": "comment_reactions_user_id_users_id_fk",
+          "tableFrom": "comment_reactions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "comment_reactions_comment_id_comments_id_fk": {
+          "name": "comment_reactions_comment_id_comments_id_fk",
+          "tableFrom": "comment_reactions",
+          "tableTo": "comments",
+          "columnsFrom": [
+            "comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_comment_reactions": {
+          "columns": [
+            "user_id",
+            "comment_id"
+          ],
+          "name": "pk_comment_reactions"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_comment_reactions_reaction_type": {
+          "name": "ck_comment_reactions_reaction_type",
+          "value": "\"comment_reactions\".\"reaction_type\" IN ('like', 'dislike')"
+        },
+        "ck_comment_reactions_created_at_format": {
+          "name": "ck_comment_reactions_created_at_format",
+          "value": "\"comment_reactions\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "comments": {
+      "name": "comments",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parent_comment_id": {
+          "name": "parent_comment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "deleted_by_id": {
+          "name": "deleted_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_comments_post_id_created_at": {
+          "name": "idx_comments_post_id_created_at",
+          "columns": [
+            "post_id",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "idx_comments_user_id": {
+          "name": "idx_comments_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        },
+        "idx_comments_parent_comment_id": {
+          "name": "idx_comments_parent_comment_id",
+          "columns": [
+            "parent_comment_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "comments_post_id_posts_id_fk": {
+          "name": "comments_post_id_posts_id_fk",
+          "tableFrom": "comments",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "comments_user_id_users_id_fk": {
+          "name": "comments_user_id_users_id_fk",
+          "tableFrom": "comments",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "comments_parent_comment_id_comments_id_fk": {
+          "name": "comments_parent_comment_id_comments_id_fk",
+          "tableFrom": "comments",
+          "tableTo": "comments",
+          "columnsFrom": [
+            "parent_comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "comments_deleted_by_id_users_id_fk": {
+          "name": "comments_deleted_by_id_users_id_fk",
+          "tableFrom": "comments",
+          "tableTo": "users",
+          "columnsFrom": [
+            "deleted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_comments_body": {
+          "name": "ck_comments_body",
+          "value": "\"comments\".\"body\" IS NULL OR length(\"comments\".\"body\") BETWEEN 1 AND 2200"
+        },
+        "ck_comments_parent_comment_id": {
+          "name": "ck_comments_parent_comment_id",
+          "value": "\"comments\".\"parent_comment_id\" IS NULL OR \"comments\".\"parent_comment_id\" <> \"comments\".\"id\""
+        },
+        "ck_comments_deleted_by": {
+          "name": "ck_comments_deleted_by",
+          "value": "(\"comments\".\"deleted_at\" IS NULL) = (\"comments\".\"deleted_by_id\" IS NULL)"
+        },
+        "ck_comments_created_at_format": {
+          "name": "ck_comments_created_at_format",
+          "value": "\"comments\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_comments_updated_at_format": {
+          "name": "ck_comments_updated_at_format",
+          "value": "\"comments\".\"updated_at\" IS NULL OR \"comments\".\"updated_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_comments_deleted_at_format": {
+          "name": "ck_comments_deleted_at_format",
+          "value": "\"comments\".\"deleted_at\" IS NULL OR \"comments\".\"deleted_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "conversation_members": {
+      "name": "conversation_members",
+      "columns": {
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "added_by_id": {
+          "name": "added_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_read_at": {
+          "name": "last_read_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_conversation_members_user_id": {
+          "name": "idx_conversation_members_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "conversation_members_conversation_id_conversations_id_fk": {
+          "name": "conversation_members_conversation_id_conversations_id_fk",
+          "tableFrom": "conversation_members",
+          "tableTo": "conversations",
+          "columnsFrom": [
+            "conversation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "conversation_members_user_id_users_id_fk": {
+          "name": "conversation_members_user_id_users_id_fk",
+          "tableFrom": "conversation_members",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "conversation_members_added_by_id_users_id_fk": {
+          "name": "conversation_members_added_by_id_users_id_fk",
+          "tableFrom": "conversation_members",
+          "tableTo": "users",
+          "columnsFrom": [
+            "added_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_conversation_members": {
+          "columns": [
+            "conversation_id",
+            "user_id"
+          ],
+          "name": "pk_conversation_members"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_conversation_members_added_at_format": {
+          "name": "ck_conversation_members_added_at_format",
+          "value": "\"conversation_members\".\"added_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_conversation_members_last_read_at_format": {
+          "name": "ck_conversation_members_last_read_at_format",
+          "value": "\"conversation_members\".\"last_read_at\" IS NULL OR \"conversation_members\".\"last_read_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "conversations": {
+      "name": "conversations",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_group": {
+          "name": "is_group",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "conversations_created_by_id_users_id_fk": {
+          "name": "conversations_created_by_id_users_id_fk",
+          "tableFrom": "conversations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_conversations_is_group": {
+          "name": "ck_conversations_is_group",
+          "value": "\"conversations\".\"is_group\" IN (0, 1)"
+        },
+        "ck_conversations_name": {
+          "name": "ck_conversations_name",
+          "value": "\"conversations\".\"name\" IS NULL OR length(\"conversations\".\"name\") BETWEEN 1 AND 100"
+        },
+        "ck_conversations_created_at_format": {
+          "name": "ck_conversations_created_at_format",
+          "value": "\"conversations\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "friendships": {
+      "name": "friendships",
+      "columns": {
+        "low_user_id": {
+          "name": "low_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "high_user_id": {
+          "name": "high_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "requester_id": {
+          "name": "requester_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_friendships_high_user_id": {
+          "name": "idx_friendships_high_user_id",
+          "columns": [
+            "high_user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "friendships_low_user_id_users_id_fk": {
+          "name": "friendships_low_user_id_users_id_fk",
+          "tableFrom": "friendships",
+          "tableTo": "users",
+          "columnsFrom": [
+            "low_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friendships_high_user_id_users_id_fk": {
+          "name": "friendships_high_user_id_users_id_fk",
+          "tableFrom": "friendships",
+          "tableTo": "users",
+          "columnsFrom": [
+            "high_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friendships_requester_id_users_id_fk": {
+          "name": "friendships_requester_id_users_id_fk",
+          "tableFrom": "friendships",
+          "tableTo": "users",
+          "columnsFrom": [
+            "requester_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_friendships": {
+          "columns": [
+            "low_user_id",
+            "high_user_id"
+          ],
+          "name": "pk_friendships"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_friendships_order": {
+          "name": "ck_friendships_order",
+          "value": "\"friendships\".\"low_user_id\" < \"friendships\".\"high_user_id\""
+        },
+        "ck_friendships_requester": {
+          "name": "ck_friendships_requester",
+          "value": "\"friendships\".\"requester_id\" IN (\"friendships\".\"low_user_id\", \"friendships\".\"high_user_id\")"
+        },
+        "ck_friendships_status": {
+          "name": "ck_friendships_status",
+          "value": "\"friendships\".\"status\" IN ('pending', 'accepted')"
+        },
+        "ck_friendships_requested_at_format": {
+          "name": "ck_friendships_requested_at_format",
+          "value": "\"friendships\".\"requested_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "hashtag_trends": {
+      "name": "hashtag_trends",
+      "columns": {
+        "hashtag_id": {
+          "name": "hashtag_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_count": {
+          "name": "post_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "computed_at": {
+          "name": "computed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "hashtag_trends_hashtag_id_hashtags_id_fk": {
+          "name": "hashtag_trends_hashtag_id_hashtags_id_fk",
+          "tableFrom": "hashtag_trends",
+          "tableTo": "hashtags",
+          "columnsFrom": [
+            "hashtag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_hashtag_trends": {
+          "columns": [
+            "hashtag_id",
+            "period"
+          ],
+          "name": "pk_hashtag_trends"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_hashtag_trends_period": {
+          "name": "ck_hashtag_trends_period",
+          "value": "\"hashtag_trends\".\"period\" IN ('7d')"
+        },
+        "ck_hashtag_trends_post_count": {
+          "name": "ck_hashtag_trends_post_count",
+          "value": "\"hashtag_trends\".\"post_count\" >= 0"
+        },
+        "ck_hashtag_trends_computed_at_format": {
+          "name": "ck_hashtag_trends_computed_at_format",
+          "value": "\"hashtag_trends\".\"computed_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "hashtags": {
+      "name": "hashtags",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_hashtags_name": {
+          "name": "uq_hashtags_name",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_hashtags_name": {
+          "name": "ck_hashtags_name",
+          "value": "\"hashtags\".\"name\" = lower(\"hashtags\".\"name\") AND length(\"hashtags\".\"name\") BETWEEN 1 AND 100"
+        },
+        "ck_hashtags_created_at_format": {
+          "name": "ck_hashtags_created_at_format",
+          "value": "\"hashtags\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "idempotency_reservations": {
+      "name": "idempotency_reservations",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "heartbeat_at": {
+          "name": "heartbeat_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "idempotency_reservations_user_id_users_id_fk": {
+          "name": "idempotency_reservations_user_id_users_id_fk",
+          "tableFrom": "idempotency_reservations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "idempotency_reservations_post_id_posts_id_fk": {
+          "name": "idempotency_reservations_post_id_posts_id_fk",
+          "tableFrom": "idempotency_reservations",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_idempotency_reservations": {
+          "columns": [
+            "user_id",
+            "key"
+          ],
+          "name": "pk_idempotency_reservations"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_idempotency_reservations_key": {
+          "name": "ck_idempotency_reservations_key",
+          "value": "length(\"idempotency_reservations\".\"key\") BETWEEN 1 AND 128"
+        },
+        "ck_idempotency_reservations_created_at_format": {
+          "name": "ck_idempotency_reservations_created_at_format",
+          "value": "\"idempotency_reservations\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_idempotency_reservations_heartbeat_at_format": {
+          "name": "ck_idempotency_reservations_heartbeat_at_format",
+          "value": "\"idempotency_reservations\".\"heartbeat_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_idempotency_reservations_expires_at_format": {
+          "name": "ck_idempotency_reservations_expires_at_format",
+          "value": "\"idempotency_reservations\".\"expires_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "media": {
+      "name": "media",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_format": {
+          "name": "file_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sanitized_path": {
+          "name": "sanitized_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display_path": {
+          "name": "display_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transform_params": {
+          "name": "transform_params",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "duration_seconds": {
+          "name": "duration_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_media_post_id": {
+          "name": "uq_media_post_id",
+          "columns": [
+            "post_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "media_post_id_posts_id_fk": {
+          "name": "media_post_id_posts_id_fk",
+          "tableFrom": "media",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_media_media_type": {
+          "name": "ck_media_media_type",
+          "value": "\"media\".\"media_type\" IN ('photo', 'video')"
+        },
+        "ck_media_file_format": {
+          "name": "ck_media_file_format",
+          "value": "\"media\".\"file_format\" IN ('jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4')"
+        },
+        "ck_media_type_format": {
+          "name": "ck_media_type_format",
+          "value": "(\"media\".\"media_type\" = 'photo' AND \"media\".\"file_format\" IN ('jpg', 'jpeg', 'png', 'webp', 'gif'))\n        OR (\"media\".\"media_type\" = 'video' AND \"media\".\"file_format\" IN ('mp4'))"
+        },
+        "ck_media_size_bytes": {
+          "name": "ck_media_size_bytes",
+          "value": "\"media\".\"size_bytes\" BETWEEN 1 AND 26214400"
+        },
+        "ck_media_duration_seconds": {
+          "name": "ck_media_duration_seconds",
+          "value": "\"media\".\"duration_seconds\" IS NULL\n        OR (\"media\".\"media_type\" = 'video' AND \"media\".\"duration_seconds\" > 0)"
+        },
+        "ck_media_dimensions": {
+          "name": "ck_media_dimensions",
+          "value": "(\"media\".\"width\" IS NULL AND \"media\".\"height\" IS NULL)\n        OR (\"media\".\"width\" IS NOT NULL AND \"media\".\"height\" IS NOT NULL\n          AND \"media\".\"width\" > 0 AND \"media\".\"height\" > 0)"
+        },
+        "ck_media_sanitized_path": {
+          "name": "ck_media_sanitized_path",
+          "value": "length(\"media\".\"sanitized_path\") BETWEEN 1 AND 512"
+        },
+        "ck_media_display_path": {
+          "name": "ck_media_display_path",
+          "value": "length(\"media\".\"display_path\") BETWEEN 1 AND 512"
+        },
+        "ck_media_transform_params": {
+          "name": "ck_media_transform_params",
+          "value": "\"media\".\"transform_params\" IS NULL OR length(\"media\".\"transform_params\") <= 2000"
+        },
+        "ck_media_created_at_format": {
+          "name": "ck_media_created_at_format",
+          "value": "\"media\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "media_staging": {
+      "name": "media_staging",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_path": {
+          "name": "file_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_media_staging_file_path": {
+          "name": "uq_media_staging_file_path",
+          "columns": [
+            "file_path"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_media_staging_state": {
+          "name": "ck_media_staging_state",
+          "value": "\"media_staging\".\"state\" IN ('staged', 'orphaned')"
+        },
+        "ck_media_staging_file_path": {
+          "name": "ck_media_staging_file_path",
+          "value": "length(\"media_staging\".\"file_path\") BETWEEN 1 AND 512"
+        },
+        "ck_media_staging_created_at_format": {
+          "name": "ck_media_staging_created_at_format",
+          "value": "\"media_staging\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "message_attachments": {
+      "name": "message_attachments",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_format": {
+          "name": "file_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_path": {
+          "name": "file_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "duration_seconds": {
+          "name": "duration_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_message_attachments_message_id": {
+          "name": "uq_message_attachments_message_id",
+          "columns": [
+            "message_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "message_attachments_message_id_messages_id_fk": {
+          "name": "message_attachments_message_id_messages_id_fk",
+          "tableFrom": "message_attachments",
+          "tableTo": "messages",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_message_attachments_media_type": {
+          "name": "ck_message_attachments_media_type",
+          "value": "\"message_attachments\".\"media_type\" IN ('photo', 'video')"
+        },
+        "ck_message_attachments_file_format": {
+          "name": "ck_message_attachments_file_format",
+          "value": "\"message_attachments\".\"file_format\" IN ('jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4')"
+        },
+        "ck_message_attachments_type_format": {
+          "name": "ck_message_attachments_type_format",
+          "value": "(\"message_attachments\".\"media_type\" = 'photo' AND \"message_attachments\".\"file_format\" IN ('jpg', 'jpeg', 'png', 'webp', 'gif'))\n        OR (\"message_attachments\".\"media_type\" = 'video' AND \"message_attachments\".\"file_format\" IN ('mp4'))"
+        },
+        "ck_message_attachments_size_bytes": {
+          "name": "ck_message_attachments_size_bytes",
+          "value": "\"message_attachments\".\"size_bytes\" BETWEEN 1 AND 26214400"
+        },
+        "ck_message_attachments_duration_seconds": {
+          "name": "ck_message_attachments_duration_seconds",
+          "value": "\"message_attachments\".\"duration_seconds\" IS NULL\n        OR (\"message_attachments\".\"media_type\" = 'video' AND \"message_attachments\".\"duration_seconds\" > 0)"
+        },
+        "ck_message_attachments_dimensions": {
+          "name": "ck_message_attachments_dimensions",
+          "value": "(\"message_attachments\".\"width\" IS NULL AND \"message_attachments\".\"height\" IS NULL)\n        OR (\"message_attachments\".\"width\" IS NOT NULL AND \"message_attachments\".\"height\" IS NOT NULL\n          AND \"message_attachments\".\"width\" > 0 AND \"message_attachments\".\"height\" > 0)"
+        },
+        "ck_message_attachments_file_path": {
+          "name": "ck_message_attachments_file_path",
+          "value": "length(\"message_attachments\".\"file_path\") BETWEEN 1 AND 512"
+        },
+        "ck_message_attachments_created_at_format": {
+          "name": "ck_message_attachments_created_at_format",
+          "value": "\"message_attachments\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "messages": {
+      "name": "messages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_messages_conversation_id_sent_at_id": {
+          "name": "idx_messages_conversation_id_sent_at_id",
+          "columns": [
+            "conversation_id",
+            "sent_at",
+            "id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "messages_conversation_id_conversations_id_fk": {
+          "name": "messages_conversation_id_conversations_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "conversations",
+          "columnsFrom": [
+            "conversation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "messages_author_id_users_id_fk": {
+          "name": "messages_author_id_users_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "users",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_messages_body": {
+          "name": "ck_messages_body",
+          "value": "\"messages\".\"body\" IS NULL OR length(\"messages\".\"body\") BETWEEN 1 AND 5000"
+        },
+        "ck_messages_sent_at_format": {
+          "name": "ck_messages_sent_at_format",
+          "value": "\"messages\".\"sent_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_messages_deleted_at_format": {
+          "name": "ck_messages_deleted_at_format",
+          "value": "\"messages\".\"deleted_at\" IS NULL OR \"messages\".\"deleted_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "notifications": {
+      "name": "notifications",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recipient_id": {
+          "name": "recipient_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notification_type": {
+          "name": "notification_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "comment_id": {
+          "name": "comment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "report_id": {
+          "name": "report_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sanction_id": {
+          "name": "sanction_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_read": {
+          "name": "is_read",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_notifications_recipient_id_is_read_created_at": {
+          "name": "idx_notifications_recipient_id_is_read_created_at",
+          "columns": [
+            "recipient_id",
+            "is_read",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "idx_notifications_report_id": {
+          "name": "idx_notifications_report_id",
+          "columns": [
+            "report_id"
+          ],
+          "isUnique": false
+        },
+        "idx_notifications_recipient_id_created_at": {
+          "name": "idx_notifications_recipient_id_created_at",
+          "columns": [
+            "recipient_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "notifications_recipient_id_users_id_fk": {
+          "name": "notifications_recipient_id_users_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "users",
+          "columnsFrom": [
+            "recipient_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notifications_actor_id_users_id_fk": {
+          "name": "notifications_actor_id_users_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "users",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "notifications_post_id_posts_id_fk": {
+          "name": "notifications_post_id_posts_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "notifications_comment_id_comments_id_fk": {
+          "name": "notifications_comment_id_comments_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "comments",
+          "columnsFrom": [
+            "comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "notifications_message_id_messages_id_fk": {
+          "name": "notifications_message_id_messages_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "messages",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "notifications_report_id_reports_id_fk": {
+          "name": "notifications_report_id_reports_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "reports",
+          "columnsFrom": [
+            "report_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "notifications_sanction_id_user_sanctions_id_fk": {
+          "name": "notifications_sanction_id_user_sanctions_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "user_sanctions",
+          "columnsFrom": [
+            "sanction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_notifications_self": {
+          "name": "ck_notifications_self",
+          "value": "\"notifications\".\"actor_id\" IS NULL OR \"notifications\".\"actor_id\" <> \"notifications\".\"recipient_id\""
+        },
+        "ck_notifications_target": {
+          "name": "ck_notifications_target",
+          "value": "(\"notifications\".\"post_id\" IS NOT NULL) + (\"notifications\".\"comment_id\" IS NOT NULL)\n          + (\"notifications\".\"message_id\" IS NOT NULL) + (\"notifications\".\"report_id\" IS NOT NULL)\n          + (\"notifications\".\"sanction_id\" IS NOT NULL) <= 1\n        AND (\"notifications\".\"post_id\" IS NULL OR \"notifications\".\"notification_type\" IN ('like', 'reshare'))\n        AND (\"notifications\".\"comment_id\" IS NULL OR \"notifications\".\"notification_type\" IN ('like', 'comment', 'reply'))\n        AND (\"notifications\".\"message_id\" IS NULL OR \"notifications\".\"notification_type\" = 'message')\n        AND (\"notifications\".\"report_id\" IS NULL OR \"notifications\".\"notification_type\" = 'moderation')\n        AND (\"notifications\".\"sanction_id\" IS NULL OR \"notifications\".\"notification_type\" = 'moderation')"
+        },
+        "ck_notifications_notification_type": {
+          "name": "ck_notifications_notification_type",
+          "value": "\"notifications\".\"notification_type\" IN ('like', 'comment', 'reply', 'reshare', 'friend_request', 'friend_accepted', 'message', 'moderation')"
+        },
+        "ck_notifications_is_read": {
+          "name": "ck_notifications_is_read",
+          "value": "\"notifications\".\"is_read\" IN (0, 1)"
+        },
+        "ck_notifications_created_at_format": {
+          "name": "ck_notifications_created_at_format",
+          "value": "\"notifications\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "password_reset_tokens": {
+      "name": "password_reset_tokens",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_password_reset_tokens_token_hash": {
+          "name": "uq_password_reset_tokens_token_hash",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        },
+        "idx_password_reset_tokens_user_id": {
+          "name": "idx_password_reset_tokens_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        },
+        "idx_password_reset_tokens_expires_at": {
+          "name": "idx_password_reset_tokens_expires_at",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "password_reset_tokens_user_id_users_id_fk": {
+          "name": "password_reset_tokens_user_id_users_id_fk",
+          "tableFrom": "password_reset_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_password_reset_tokens_expires_at_format": {
+          "name": "ck_password_reset_tokens_expires_at_format",
+          "value": "\"password_reset_tokens\".\"expires_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_password_reset_tokens_used_at_format": {
+          "name": "ck_password_reset_tokens_used_at_format",
+          "value": "\"password_reset_tokens\".\"used_at\" IS NULL OR \"password_reset_tokens\".\"used_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_password_reset_tokens_created_at_format": {
+          "name": "ck_password_reset_tokens_created_at_format",
+          "value": "\"password_reset_tokens\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "post_hashtags": {
+      "name": "post_hashtags",
+      "columns": {
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hashtag_id": {
+          "name": "hashtag_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_post_hashtags_hashtag_id": {
+          "name": "idx_post_hashtags_hashtag_id",
+          "columns": [
+            "hashtag_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "post_hashtags_post_id_posts_id_fk": {
+          "name": "post_hashtags_post_id_posts_id_fk",
+          "tableFrom": "post_hashtags",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "post_hashtags_hashtag_id_hashtags_id_fk": {
+          "name": "post_hashtags_hashtag_id_hashtags_id_fk",
+          "tableFrom": "post_hashtags",
+          "tableTo": "hashtags",
+          "columnsFrom": [
+            "hashtag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_post_hashtags": {
+          "columns": [
+            "post_id",
+            "hashtag_id"
+          ],
+          "name": "pk_post_hashtags"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "post_reactions": {
+      "name": "post_reactions",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reaction_type": {
+          "name": "reaction_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_post_reactions_post_id": {
+          "name": "idx_post_reactions_post_id",
+          "columns": [
+            "post_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "post_reactions_user_id_users_id_fk": {
+          "name": "post_reactions_user_id_users_id_fk",
+          "tableFrom": "post_reactions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "post_reactions_post_id_posts_id_fk": {
+          "name": "post_reactions_post_id_posts_id_fk",
+          "tableFrom": "post_reactions",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_post_reactions": {
+          "columns": [
+            "user_id",
+            "post_id"
+          ],
+          "name": "pk_post_reactions"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_post_reactions_reaction_type": {
+          "name": "ck_post_reactions_reaction_type",
+          "value": "\"post_reactions\".\"reaction_type\" IN ('like', 'dislike')"
+        },
+        "ck_post_reactions_created_at_format": {
+          "name": "ck_post_reactions_created_at_format",
+          "value": "\"post_reactions\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "posts": {
+      "name": "posts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "caption": {
+          "name": "caption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_post_id": {
+          "name": "source_post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "root_post_id": {
+          "name": "root_post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "deleted_by_id": {
+          "name": "deleted_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_posts_published_at_id": {
+          "name": "idx_posts_published_at_id",
+          "columns": [
+            "published_at",
+            "id"
+          ],
+          "isUnique": false,
+          "where": "\"posts\".\"deleted_at\" IS NULL"
+        },
+        "idx_posts_user_id_published_at_id": {
+          "name": "idx_posts_user_id_published_at_id",
+          "columns": [
+            "user_id",
+            "published_at",
+            "id"
+          ],
+          "isUnique": false,
+          "where": "\"posts\".\"deleted_at\" IS NULL"
+        },
+        "idx_posts_root_post_id": {
+          "name": "idx_posts_root_post_id",
+          "columns": [
+            "root_post_id"
+          ],
+          "isUnique": false
+        },
+        "idx_posts_source_post_id": {
+          "name": "idx_posts_source_post_id",
+          "columns": [
+            "source_post_id"
+          ],
+          "isUnique": false
+        },
+        "uq_posts_user_id_source_post_id": {
+          "name": "uq_posts_user_id_source_post_id",
+          "columns": [
+            "user_id",
+            "source_post_id"
+          ],
+          "isUnique": true,
+          "where": "\"posts\".\"source_post_id\" IS NOT NULL AND \"posts\".\"deleted_at\" IS NULL"
+        }
+      },
+      "foreignKeys": {
+        "posts_user_id_users_id_fk": {
+          "name": "posts_user_id_users_id_fk",
+          "tableFrom": "posts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "posts_source_post_id_posts_id_fk": {
+          "name": "posts_source_post_id_posts_id_fk",
+          "tableFrom": "posts",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "source_post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "posts_root_post_id_posts_id_fk": {
+          "name": "posts_root_post_id_posts_id_fk",
+          "tableFrom": "posts",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "root_post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "posts_deleted_by_id_users_id_fk": {
+          "name": "posts_deleted_by_id_users_id_fk",
+          "tableFrom": "posts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "deleted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_posts_source_post_id": {
+          "name": "ck_posts_source_post_id",
+          "value": "\"posts\".\"source_post_id\" IS NULL OR \"posts\".\"source_post_id\" <> \"posts\".\"id\""
+        },
+        "ck_posts_root": {
+          "name": "ck_posts_root",
+          "value": "(\"posts\".\"source_post_id\" IS NULL) = (\"posts\".\"root_post_id\" IS NULL)"
+        },
+        "ck_posts_deleted_by": {
+          "name": "ck_posts_deleted_by",
+          "value": "(\"posts\".\"deleted_at\" IS NULL) = (\"posts\".\"deleted_by_id\" IS NULL)"
+        },
+        "ck_posts_caption": {
+          "name": "ck_posts_caption",
+          "value": "\"posts\".\"caption\" IS NULL OR length(\"posts\".\"caption\") BETWEEN 1 AND 2200"
+        },
+        "ck_posts_version": {
+          "name": "ck_posts_version",
+          "value": "\"posts\".\"version\" > 0"
+        },
+        "ck_posts_published_at_format": {
+          "name": "ck_posts_published_at_format",
+          "value": "\"posts\".\"published_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_posts_updated_at_format": {
+          "name": "ck_posts_updated_at_format",
+          "value": "\"posts\".\"updated_at\" IS NULL OR \"posts\".\"updated_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_posts_deleted_at_format": {
+          "name": "ck_posts_deleted_at_format",
+          "value": "\"posts\".\"deleted_at\" IS NULL OR \"posts\".\"deleted_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "reports": {
+      "name": "reports",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reporter_id": {
+          "name": "reporter_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "comment_id": {
+          "name": "comment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reported_user_id": {
+          "name": "reported_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "target_snapshot": {
+          "name": "target_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "moderator_id": {
+          "name": "moderator_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reported_at": {
+          "name": "reported_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_reports_status_reported_at": {
+          "name": "idx_reports_status_reported_at",
+          "columns": [
+            "status",
+            "reported_at"
+          ],
+          "isUnique": false
+        },
+        "idx_reports_post_id": {
+          "name": "idx_reports_post_id",
+          "columns": [
+            "post_id"
+          ],
+          "isUnique": false,
+          "where": "\"reports\".\"post_id\" IS NOT NULL"
+        },
+        "idx_reports_comment_id": {
+          "name": "idx_reports_comment_id",
+          "columns": [
+            "comment_id"
+          ],
+          "isUnique": false,
+          "where": "\"reports\".\"comment_id\" IS NOT NULL"
+        },
+        "idx_reports_reported_user_id": {
+          "name": "idx_reports_reported_user_id",
+          "columns": [
+            "reported_user_id"
+          ],
+          "isUnique": false,
+          "where": "\"reports\".\"reported_user_id\" IS NOT NULL"
+        },
+        "uq_reports_reporter_id_post_id": {
+          "name": "uq_reports_reporter_id_post_id",
+          "columns": [
+            "reporter_id",
+            "post_id"
+          ],
+          "isUnique": true,
+          "where": "\"reports\".\"post_id\" IS NOT NULL"
+        },
+        "uq_reports_reporter_id_comment_id": {
+          "name": "uq_reports_reporter_id_comment_id",
+          "columns": [
+            "reporter_id",
+            "comment_id"
+          ],
+          "isUnique": true,
+          "where": "\"reports\".\"comment_id\" IS NOT NULL"
+        },
+        "uq_reports_reporter_id_reported_user_id": {
+          "name": "uq_reports_reporter_id_reported_user_id",
+          "columns": [
+            "reporter_id",
+            "reported_user_id"
+          ],
+          "isUnique": true,
+          "where": "\"reports\".\"reported_user_id\" IS NOT NULL"
+        }
+      },
+      "foreignKeys": {
+        "reports_reporter_id_users_id_fk": {
+          "name": "reports_reporter_id_users_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_post_id_posts_id_fk": {
+          "name": "reports_post_id_posts_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_comment_id_comments_id_fk": {
+          "name": "reports_comment_id_comments_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "comments",
+          "columnsFrom": [
+            "comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_reported_user_id_users_id_fk": {
+          "name": "reports_reported_user_id_users_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reported_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_moderator_id_users_id_fk": {
+          "name": "reports_moderator_id_users_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "moderator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_reports_target_type": {
+          "name": "ck_reports_target_type",
+          "value": "\"reports\".\"target_type\" IN ('post', 'comment', 'user')"
+        },
+        "ck_reports_reason": {
+          "name": "ck_reports_reason",
+          "value": "\"reports\".\"reason\" IN ('spam', 'harassment', 'offensive_content', 'other')"
+        },
+        "ck_reports_status": {
+          "name": "ck_reports_status",
+          "value": "\"reports\".\"status\" IN ('pending', 'resolved', 'dismissed')"
+        },
+        "ck_reports_target": {
+          "name": "ck_reports_target",
+          "value": "(\"reports\".\"post_id\" IS NOT NULL) + (\"reports\".\"comment_id\" IS NOT NULL)\n          + (\"reports\".\"reported_user_id\" IS NOT NULL) <= 1\n        AND (\"reports\".\"post_id\" IS NULL OR \"reports\".\"target_type\" = 'post')\n        AND (\"reports\".\"comment_id\" IS NULL OR \"reports\".\"target_type\" = 'comment')\n        AND (\"reports\".\"reported_user_id\" IS NULL OR \"reports\".\"target_type\" = 'user')"
+        },
+        "ck_reports_resolution": {
+          "name": "ck_reports_resolution",
+          "value": "(\"reports\".\"status\" = 'pending' AND \"reports\".\"resolved_at\" IS NULL\n          AND \"reports\".\"moderator_id\" IS NULL)\n        OR (\"reports\".\"status\" IN ('resolved', 'dismissed')\n          AND \"reports\".\"resolved_at\" IS NOT NULL AND \"reports\".\"moderator_id\" IS NOT NULL)"
+        },
+        "ck_reports_self": {
+          "name": "ck_reports_self",
+          "value": "\"reports\".\"reported_user_id\" IS NULL OR \"reports\".\"reporter_id\" <> \"reports\".\"reported_user_id\""
+        },
+        "ck_reports_details": {
+          "name": "ck_reports_details",
+          "value": "\"reports\".\"details\" IS NULL OR length(\"reports\".\"details\") BETWEEN 1 AND 2000"
+        },
+        "ck_reports_reported_at_format": {
+          "name": "ck_reports_reported_at_format",
+          "value": "\"reports\".\"reported_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_reports_resolved_at_format": {
+          "name": "ck_reports_resolved_at_format",
+          "value": "\"reports\".\"resolved_at\" IS NULL OR \"reports\".\"resolved_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "saved_posts": {
+      "name": "saved_posts",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_saved_posts_user_id_saved_at": {
+          "name": "idx_saved_posts_user_id_saved_at",
+          "columns": [
+            "user_id",
+            "saved_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "saved_posts_user_id_users_id_fk": {
+          "name": "saved_posts_user_id_users_id_fk",
+          "tableFrom": "saved_posts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saved_posts_post_id_posts_id_fk": {
+          "name": "saved_posts_post_id_posts_id_fk",
+          "tableFrom": "saved_posts",
+          "tableTo": "posts",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_saved_posts": {
+          "columns": [
+            "user_id",
+            "post_id"
+          ],
+          "name": "pk_saved_posts"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_saved_posts_saved_at_format": {
+          "name": "ck_saved_posts_saved_at_format",
+          "value": "\"saved_posts\".\"saved_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "sessions": {
+      "name": "sessions",
+      "columns": {
+        "sid": {
+          "name": "sid",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_sessions_expires_at": {
+          "name": "idx_sessions_expires_at",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        },
+        "idx_sessions_user_id": {
+          "name": "idx_sessions_user_id",
+          "columns": [
+            "json_extract(\"data\", '$.userId')"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_sessions_expires_at_format": {
+          "name": "ck_sessions_expires_at_format",
+          "value": "\"sessions\".\"expires_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "user_sanctions": {
+      "name": "user_sanctions",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "moderator_id": {
+          "name": "moderator_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sanction_type": {
+          "name": "sanction_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lifted_at": {
+          "name": "lifted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lifted_by_id": {
+          "name": "lifted_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_user_sanctions_user_id": {
+          "name": "idx_user_sanctions_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "user_sanctions_user_id_users_id_fk": {
+          "name": "user_sanctions_user_id_users_id_fk",
+          "tableFrom": "user_sanctions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "user_sanctions_moderator_id_users_id_fk": {
+          "name": "user_sanctions_moderator_id_users_id_fk",
+          "tableFrom": "user_sanctions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "moderator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "user_sanctions_lifted_by_id_users_id_fk": {
+          "name": "user_sanctions_lifted_by_id_users_id_fk",
+          "tableFrom": "user_sanctions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "lifted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_user_sanctions_sanction_type": {
+          "name": "ck_user_sanctions_sanction_type",
+          "value": "\"user_sanctions\".\"sanction_type\" IN ('warning', 'ban')"
+        },
+        "ck_user_sanctions_self": {
+          "name": "ck_user_sanctions_self",
+          "value": "\"user_sanctions\".\"user_id\" <> \"user_sanctions\".\"moderator_id\""
+        },
+        "ck_user_sanctions_lifted": {
+          "name": "ck_user_sanctions_lifted",
+          "value": "(\"user_sanctions\".\"lifted_at\" IS NULL) = (\"user_sanctions\".\"lifted_by_id\" IS NULL)"
+        },
+        "ck_user_sanctions_reason": {
+          "name": "ck_user_sanctions_reason",
+          "value": "length(\"user_sanctions\".\"reason\") BETWEEN 1 AND 200"
+        },
+        "ck_user_sanctions_details": {
+          "name": "ck_user_sanctions_details",
+          "value": "\"user_sanctions\".\"details\" IS NULL OR length(\"user_sanctions\".\"details\") BETWEEN 1 AND 2000"
+        },
+        "ck_user_sanctions_lifted_at_format": {
+          "name": "ck_user_sanctions_lifted_at_format",
+          "value": "\"user_sanctions\".\"lifted_at\" IS NULL OR \"user_sanctions\".\"lifted_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_user_sanctions_created_at_format": {
+          "name": "ck_user_sanctions_created_at_format",
+          "value": "\"user_sanctions\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "users": {
+      "name": "users",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bio": {
+          "name": "bio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "avatar_path": {
+          "name": "avatar_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "post_visibility": {
+          "name": "post_visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'public'"
+        },
+        "group_invite_policy": {
+          "name": "group_invite_policy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "uq_users_username": {
+          "name": "uq_users_username",
+          "columns": [
+            "\"username\" COLLATE NOCASE"
+          ],
+          "isUnique": true
+        },
+        "uq_users_email": {
+          "name": "uq_users_email",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true,
+          "where": "\"users\".\"email\" IS NOT NULL"
+        },
+        "uq_users_phone": {
+          "name": "uq_users_phone",
+          "columns": [
+            "phone"
+          ],
+          "isUnique": true,
+          "where": "\"users\".\"phone\" IS NOT NULL"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ck_users_username": {
+          "name": "ck_users_username",
+          "value": "length(\"users\".\"username\") BETWEEN 3 AND 30\n        AND lower(\"users\".\"username\") NOT GLOB '*[^a-z0-9_]*'\n        AND \"users\".\"username\" GLOB '*[a-zA-Z]*'\n        AND (\"users\".\"deleted_at\" IS NOT NULL\n          OR lower(\"users\".\"username\") NOT GLOB 'deleted_user_*')"
+        },
+        "ck_users_email": {
+          "name": "ck_users_email",
+          "value": "\"users\".\"email\" IS NULL OR (\"users\".\"email\" = lower(\"users\".\"email\")\n        AND length(\"users\".\"email\") BETWEEN 6 AND 254\n        AND \"users\".\"email\" LIKE '%_@_%._%'\n        AND NOT \"users\".\"email\" GLOB '*@*@*'\n        AND NOT \"users\".\"email\" GLOB '* *')"
+        },
+        "ck_users_phone": {
+          "name": "ck_users_phone",
+          "value": "\"users\".\"phone\" IS NULL OR (\"users\".\"phone\" GLOB '+[0-9]*'\n        AND NOT substr(\"users\".\"phone\", 2) GLOB '*[^0-9]*'\n        AND length(\"users\".\"phone\") BETWEEN 8 AND 16)"
+        },
+        "ck_users_contact": {
+          "name": "ck_users_contact",
+          "value": "\"users\".\"deleted_at\" IS NOT NULL OR \"users\".\"email\" IS NOT NULL"
+        },
+        "ck_users_bio": {
+          "name": "ck_users_bio",
+          "value": "\"users\".\"bio\" IS NULL OR length(\"users\".\"bio\") BETWEEN 1 AND 500"
+        },
+        "ck_users_avatar_path": {
+          "name": "ck_users_avatar_path",
+          "value": "\"users\".\"avatar_path\" IS NULL OR length(\"users\".\"avatar_path\") BETWEEN 1 AND 512"
+        },
+        "ck_users_role": {
+          "name": "ck_users_role",
+          "value": "\"users\".\"role\" IN ('user', 'moderator', 'admin')"
+        },
+        "ck_users_post_visibility": {
+          "name": "ck_users_post_visibility",
+          "value": "\"users\".\"post_visibility\" IN ('public', 'friends')"
+        },
+        "ck_users_group_invite_policy": {
+          "name": "ck_users_group_invite_policy",
+          "value": "\"users\".\"group_invite_policy\" IN ('public', 'friends')"
+        },
+        "ck_users_deleted_at_format": {
+          "name": "ck_users_deleted_at_format",
+          "value": "\"users\".\"deleted_at\" IS NULL OR \"users\".\"deleted_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "ck_users_created_at_format": {
+          "name": "ck_users_created_at_format",
+          "value": "\"users\".\"created_at\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "idx_sessions_user_id": {
+        "columns": {
+          "json_extract(\"data\", '$.userId')": {
+            "isExpression": true
+          }
+        }
+      },
+      "uq_users_username": {
+        "columns": {
+          "\"username\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}
