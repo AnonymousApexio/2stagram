@@ -122,6 +122,32 @@ const VALID_ROWS: Record<string, Row> = {
     height: 1080,
     created_at: VALID_AT,
   },
+  idempotency_reservations: {
+    user_id: 1,
+    key: 'cle-1',
+    request_hash: 'a'.repeat(64),
+    created_at: VALID_AT,
+    heartbeat_at: VALID_AT,
+    expires_at: '2026-11-25T10:00:00.000Z',
+  },
+  reports: {
+    id: 1,
+    reporter_id: 2,
+    target_type: 'post',
+    post_id: 1,
+    reason: 'spam',
+    status: 'pending',
+    reported_at: VALID_AT,
+  },
+  notifications: {
+    id: 1,
+    recipient_id: 1,
+    actor_id: 2,
+    notification_type: 'like',
+    post_id: 1,
+    is_read: 0,
+    created_at: VALID_AT,
+  },
 };
 
 /** Opens an isolated in-memory database with every migration applied. */
@@ -181,4 +207,15 @@ export function insertSocialFixtures(database: Database.Database): void {
   });
   insertValid(database, 'conversations');
   insertValid(database, 'messages');
+}
+
+/**
+ * Inserts the social fixtures, then post 1 by account 1, comment 1 by
+ * account 2 and sanction 1 against account 1.
+ */
+export function insertModerationFixtures(database: Database.Database): void {
+  insertSocialFixtures(database);
+  insertValid(database, 'posts');
+  insertValid(database, 'comments');
+  insertValid(database, 'user_sanctions');
 }

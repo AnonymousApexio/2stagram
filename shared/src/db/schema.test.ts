@@ -9,15 +9,18 @@ import {
   friendships,
   hashtagTrends,
   hashtags,
+  idempotencyReservations,
   media,
   mediaStaging,
   messageAttachments,
   messages,
+  notifications,
   nowIso,
   passwordResetTokens,
   postHashtags,
   postReactions,
   posts,
+  reports,
   savedPosts,
   sessions,
   userSanctions,
@@ -46,6 +49,9 @@ const TABLES = [
   conversationMembers,
   messages,
   messageAttachments,
+  idempotencyReservations,
+  reports,
+  notifications,
 ];
 
 describe('schema declaration', () => {
