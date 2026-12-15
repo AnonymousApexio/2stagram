@@ -23,6 +23,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   protégées par la session et page 404 (#63).
 - Écrans d'inscription et de connexion, vérification de la session et
   déconnexion (#64).
+- Routes d’inscription, de connexion, de consultation de la session et de
+  déconnexion avec stockage des sessions dans SQLite (#62).
 - Tables des publications et des médias (`posts`, `media`, `media_staging`,
   `saved_posts`, `comments`, `post_reactions`, `comment_reactions`,
   `hashtags`, `post_hashtags`, `hashtag_trends`), leur migration et leurs
