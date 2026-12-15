@@ -18,7 +18,7 @@ import type { PasswordHasher } from './password-hasher.ts';
 
 /** Code d'erreur métier levé par {@link AuthService}. */
 export type AuthServiceErrorCode =
-  'IDENTITY_UNAVAILABLE' | 'AUTHENTICATION_FAILED' | 'FORBIDDEN';
+  'IDENTITY_UNAVAILABLE' | 'AUTHENTICATION_FAILED';
 
 /**
  * Erreur métier structurée traduite ensuite en réponse HTTP par le contrôleur.
@@ -130,35 +130,39 @@ export function createAuthService(
         candidate.passwordHash,
         input.password,
       );
-      if (!validPassword) {
+      const upgradedHash =
+        validPassword && passwordHasher.needsRehash(candidate.passwordHash)
+          ? await passwordHasher.hash(input.password)
+          : null;
+
+      // The account can change while Argon2 runs. Recheck before writing or signing in.
+      const current = validPassword ? repository.findById(candidate.id) : null;
+      if (
+        !current ||
+        current.deletedAt !== null ||
+        current.passwordHash !== candidate.passwordHash ||
+        repository.hasActiveBan(current.id)
+      ) {
         throw new AuthServiceError(
           'AUTHENTICATION_FAILED',
           'Identifiant ou mot de passe incorrect.',
         );
       }
-
-      if (repository.hasActiveBan(candidate.id)) {
-        throw new AuthServiceError('FORBIDDEN', 'Ce compte est suspendu.');
-      }
-
-      if (passwordHasher.needsRehash(candidate.passwordHash)) {
-        const upgradedHash = await passwordHasher.hash(input.password);
-        repository.updatePasswordHash(candidate.id, upgradedHash);
-      }
-
-      return toPublicUser(candidate);
+      if (upgradedHash) repository.updatePasswordHash(current.id, upgradedHash);
+      return toPublicUser(current);
     },
 
     getCurrentUser(userId) {
       const user = repository.findById(userId);
-      if (!user || user.deletedAt !== null) {
+      if (
+        !user ||
+        user.deletedAt !== null ||
+        repository.hasActiveBan(user.id)
+      ) {
         throw new AuthServiceError(
           'AUTHENTICATION_FAILED',
           'Session invalide ou expirée.',
         );
-      }
-      if (repository.hasActiveBan(user.id)) {
-        throw new AuthServiceError('FORBIDDEN', 'Ce compte est suspendu.');
       }
       return toPublicUser(user);
     },

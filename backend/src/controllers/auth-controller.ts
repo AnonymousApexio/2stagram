@@ -12,12 +12,11 @@ import {
 } from '@2stagram/shared';
 import type { Request, RequestHandler, Response } from 'express';
 
+import { SESSION_COOKIE_NAME } from '../lib/session-store.ts';
 import {
   AuthServiceError,
   type AuthService,
 } from '../services/auth-service.ts';
-
-const SESSION_COOKIE_NAME = 'connect.sid';
 
 function sendValidationError(
   response: Response,
@@ -42,13 +41,6 @@ function handleAuthError(response: Response, error: unknown): boolean {
         details: null,
       });
       return true;
-    case 'FORBIDDEN':
-      response.status(403).json({
-        code: 'FORBIDDEN',
-        message: error.message,
-        details: null,
-      });
-      return true;
     case 'AUTHENTICATION_FAILED':
       response.status(401).json({
         code: 'AUTHENTICATION_FAILED',
@@ -59,25 +51,24 @@ function handleAuthError(response: Response, error: unknown): boolean {
   }
 }
 
+function sessionError(error: unknown): Error {
+  return error instanceof Error ? error : new Error('Session operation failed');
+}
+
 function regenerateSession(request: Request, userId: number): Promise<void> {
   return new Promise((resolve, reject) => {
     request.session.regenerate((regenerateError) => {
       if (regenerateError) {
-        reject(
-          regenerateError instanceof Error
-            ? regenerateError
-            : new Error('Échec de régénération de session.'),
-        );
+        // Regeneration allocates a new session even if removing the old one fails.
+        request.session.destroy(() => reject(sessionError(regenerateError)));
         return;
       }
       request.session.userId = userId;
+      request.session.createdAtMs = Date.now();
       request.session.save((saveError) => {
         if (saveError) {
-          reject(
-            saveError instanceof Error
-              ? saveError
-              : new Error('Échec de sauvegarde de session.'),
-          );
+          // Remove the failed session before Express writes the response headers.
+          request.session.destroy(() => reject(sessionError(saveError)));
           return;
         }
         resolve();
@@ -87,8 +78,12 @@ function regenerateSession(request: Request, userId: number): Promise<void> {
 }
 
 function destroySession(request: Request, response: Response): Promise<void> {
-  return new Promise((resolve) => {
-    request.session.destroy(() => {
+  return new Promise((resolve, reject) => {
+    request.session.destroy((error) => {
+      if (error) {
+        reject(sessionError(error));
+        return;
+      }
       response.clearCookie(SESSION_COOKIE_NAME);
       resolve();
     });

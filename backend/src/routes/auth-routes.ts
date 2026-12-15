@@ -11,27 +11,23 @@ import { requestProtection } from '../middlewares/request-protection.ts';
 
 /** Options de configuration du routeur d'authentification. */
 export interface AuthRouterOptions {
-  allowedOrigin: string;
+  allowedOrigin: string | string[];
   loginRateLimitMax?: number;
   registerRateLimitMax?: number;
   rateLimitWindowMs?: number;
 }
 
-const DEFAULT_WINDOW_MS = 15 * 60 * 1000;
-const DEFAULT_LOGIN_MAX = 10;
-const DEFAULT_REGISTER_MAX = 5;
+const DEFAULT_WINDOW_MS = 10 * 60 * 1000;
+const DEFAULT_LOGIN_MAX = 6;
+const DEFAULT_REGISTER_MAX = 3;
 
 function createAuthRateLimiter(windowMs: number, max: number): RequestHandler {
-  const retryAfterSeconds = String(Math.ceil(windowMs / 1000));
   return rateLimit({
     windowMs,
     limit: max,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (request, response) => {
-      if (!response.getHeader('Retry-After')) {
-        response.setHeader('Retry-After', retryAfterSeconds);
-      }
       response.status(429).json({
         code: 'RATE_LIMITED',
         message: 'Trop de tentatives. Réessayez plus tard.',

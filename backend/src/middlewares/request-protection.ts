@@ -15,7 +15,7 @@ import type { Request, RequestHandler } from 'express';
 /** Options du middleware. */
 export interface RequestProtectionOptions {
   /** Origine autorisée, sans barre finale (ex. `https://2stagram.test`). */
-  allowedOrigin: string;
+  allowedOrigin: string | string[];
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -37,13 +37,14 @@ function hasBody(request: Request): boolean {
 export function requestProtection(
   options: RequestProtectionOptions,
 ): RequestHandler {
+  const allowed = new Set([options.allowedOrigin].flat());
   return (request, response, next) => {
     if (SAFE_METHODS.has(request.method)) {
       next();
       return;
     }
 
-    const originAllowed = request.get('Origin') === options.allowedOrigin;
+    const originAllowed = allowed.has(request.get('Origin') ?? '');
     const headerPresent =
       request.get('X-CSRF-Protection') === CSRF_HEADER_VALUE;
     if (!originAllowed || !headerPresent) {

@@ -113,6 +113,7 @@ describe('auth service', () => {
     vi.mocked(repository.findByUsername).mockReturnValue(user);
     vi.mocked(repository.findByEmail).mockReturnValue(user);
     vi.mocked(repository.findByPhone).mockReturnValue(user);
+    vi.mocked(repository.findById).mockReturnValue(user);
     vi.mocked(hasher.needsRehash).mockReturnValue(true);
 
     const byUsername = await service.login({
@@ -150,8 +151,23 @@ describe('auth service', () => {
         identifier: 'AnaxAB',
         password: 'bon-mot-de-passe-long',
       }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    ).rejects.toMatchObject({
+      code: 'AUTHENTICATION_FAILED',
+      message: 'Identifiant ou mot de passe incorrect.',
+    });
 
     expect(() => service.getCurrentUser(1)).toThrowError(AuthServiceError);
+  });
+
+  it('should_refuse_a_session_when_the_password_changed_during_verification', async () => {
+    const { service, repository } = createMocks();
+    vi.mocked(repository.findByUsername).mockReturnValue(buildUser());
+    vi.mocked(repository.findById).mockReturnValue(
+      buildUser({ passwordHash: 'changed' }),
+    );
+    await expect(
+      service.login({ identifier: 'AnaxAB', password: 'a long test password' }),
+    ).rejects.toMatchObject({ code: 'AUTHENTICATION_FAILED' });
+    expect(repository.updatePasswordHash).not.toHaveBeenCalled();
   });
 });

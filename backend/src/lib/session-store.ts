@@ -11,28 +11,25 @@ import session from 'express-session';
 declare module 'express-session' {
   interface SessionData {
     userId?: number;
+    createdAtMs?: number;
   }
 }
 
-const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE_NAME = '2stagram.sid';
+export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const ABSOLUTE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-function computeExpiresAt(sessionData: session.SessionData): string {
-  const rawExpires = sessionData.cookie?.expires;
-  if (rawExpires instanceof Date) {
-    return rawExpires.toISOString();
-  }
-  if (typeof rawExpires === 'string') {
-    const parsed = Date.parse(rawExpires);
-    if (Number.isFinite(parsed)) {
-      return new Date(parsed).toISOString();
-    }
-  }
-  const maxAge = sessionData.cookie?.maxAge;
-  const ttl =
-    typeof maxAge === 'number' && Number.isFinite(maxAge)
-      ? maxAge
-      : DEFAULT_SESSION_TTL_MS;
-  return new Date(Date.now() + ttl).toISOString();
+function lifetimeMs(data: session.SessionData): number {
+  const started = data.createdAtMs;
+  if (typeof started !== 'number' || !Number.isFinite(started)) return 0;
+  return Math.min(
+    SESSION_MAX_AGE_MS,
+    started + ABSOLUTE_MAX_AGE_MS - Date.now(),
+  );
+}
+
+function computeExpiresAt(data: session.SessionData): string {
+  return new Date(Date.now() + lifetimeMs(data)).toISOString();
 }
 
 /**
@@ -62,12 +59,15 @@ export class SqliteSessionStore extends session.Store {
         callback(null, null);
         return;
       }
-      if (Date.parse(row.expiresAt) <= Date.now()) {
+      const parsed = JSON.parse(row.data) as session.SessionData;
+      const remaining = lifetimeMs(parsed);
+      if (Date.parse(row.expiresAt) <= Date.now() || remaining <= 0) {
         this.db.delete(sessions).where(eq(sessions.sid, sid)).run();
         callback(null, null);
         return;
       }
-      const parsed = JSON.parse(row.data) as session.SessionData;
+      // express-session uses originalMaxAge to renew the browser cookie.
+      parsed.cookie.originalMaxAge = remaining;
       callback(null, parsed);
     } catch (error) {
       callback(error);
@@ -108,7 +108,7 @@ export class SqliteSessionStore extends session.Store {
   override touch(
     sid: string,
     sessionData: session.SessionData,
-    callback?: () => void,
+    callback?: (err?: unknown) => void,
   ): void {
     try {
       const expiresAt = computeExpiresAt(sessionData);
@@ -117,8 +117,10 @@ export class SqliteSessionStore extends session.Store {
         .set({ expiresAt })
         .where(eq(sessions.sid, sid))
         .run();
-    } finally {
-      callback?.();
+    } catch (error) {
+      callback?.(error);
+      return;
     }
+    callback?.();
   }
 }

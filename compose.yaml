@@ -6,6 +6,8 @@ services:
       target: backend
     environment:
       NODE_ENV: production
+      # Local HTTP only. Keep the frontend binding below on loopback.
+      LOCAL_WEB_PORT: ${WEB_PORT:-8080}
       HOST: 0.0.0.0
       PORT: 3000
       DATABASE_PATH: /app/db/2stagram.db

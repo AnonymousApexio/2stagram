@@ -7,7 +7,11 @@ import helmet from 'helmet';
 
 import { createAuthController } from './controllers/auth-controller.ts';
 import { migrateDatabase, openDatabase } from './lib/database.ts';
-import { SqliteSessionStore } from './lib/session-store.ts';
+import {
+  SqliteSessionStore,
+  SESSION_COOKIE_NAME,
+  SESSION_MAX_AGE_MS,
+} from './lib/session-store.ts';
 import { createUserRepository } from './repositories/user-repository.ts';
 import { createAuthRouter } from './routes/auth-routes.ts';
 import { createAuthService } from './services/auth-service.ts';
@@ -24,7 +28,33 @@ export interface AppOptions {
   rateLimitWindowMs?: number;
 }
 
-const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+function sessionSettings(options: AppOptions) {
+  const production = process.env.NODE_ENV === 'production';
+  const port = process.env.LOCAL_WEB_PORT;
+  const origin = options.allowedOrigin ?? process.env.CORS_ORIGIN;
+  const sessionSecret = options.sessionSecret ?? process.env.SESSION_SECRET;
+  if (production && !sessionSecret)
+    throw new Error('SESSION_SECRET is required');
+  if (
+    port &&
+    (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
+  ) {
+    throw new Error('Invalid LOCAL_WEB_PORT');
+  }
+  // Compose exposes only the loopback interface. Other deployments require TLS.
+  const localHttp = !!port && !origin;
+  const webPort = port || '5173';
+  const localOrigins = [
+    'http://127.0.0.1:' + webPort,
+    'http://localhost:' + webPort,
+  ];
+  return {
+    allowedOrigin: origin || (production && !localHttp ? [] : localOrigins),
+    sessionSecret: sessionSecret ?? '2stagram-development-only',
+    cookieSecure: options.cookieSecure ?? (production && !localHttp),
+    behindProxy: !!port,
+  };
+}
 
 const handleError: ErrorRequestHandler = (
   error: unknown,
@@ -91,17 +121,11 @@ function resolveDatabase(provided?: Database.Database): Database.Database {
  * @returns An application independent from its listening port for testing.
  */
 export function createApp(options: AppOptions = {}): Express {
+  const { allowedOrigin, sessionSecret, cookieSecure, behindProxy } =
+    sessionSettings(options);
   const database = resolveDatabase(options.database);
-  const allowedOrigin =
-    options.allowedOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173';
-  const sessionSecret =
-    options.sessionSecret ??
-    process.env.SESSION_SECRET ??
-    '2stagram-dev-session-secret-change-in-prod';
-  const cookieSecure =
-    options.cookieSecure ?? process.env.NODE_ENV === 'production';
-
   const app = express();
+  if (behindProxy) app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(
@@ -114,6 +138,8 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(
     session({
       store: new SqliteSessionStore(database),
+      name: SESSION_COOKIE_NAME,
+      rolling: true,
       secret: sessionSecret,
       resave: false,
       saveUninitialized: false,

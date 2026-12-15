@@ -181,14 +181,19 @@ describe('HTTP /api/v1/auth', () => {
         identifier: 'AnaxAB',
         password: 'mot-de-passe-tres-securise-12345',
       });
-    expect(bannedLogin.status).toBe(403);
-    expect(bannedLogin.body.code).toBe('FORBIDDEN');
+    expect(bannedLogin.status).toBe(401);
+    expect(bannedLogin.body).toEqual({
+      code: 'AUTHENTICATION_FAILED',
+      message: 'Identifiant ou mot de passe incorrect.',
+      details: null,
+    });
 
-    await request(app)
+    const wrong = await request(app)
       .post('/api/v1/auth/login')
       .set(CSRF_HEADERS)
       .send({ identifier: 'AnaxAB', password: 'mauvais-mot-de-passe' })
       .expect(401);
+    expect(bannedLogin.body).toEqual(wrong.body);
 
     const rateLimited = await request(app)
       .post('/api/v1/auth/login')
@@ -197,5 +202,52 @@ describe('HTTP /api/v1/auth', () => {
     expect(rateLimited.status).toBe(429);
     expect(rateLimited.body.code).toBe('RATE_LIMITED');
     expect(rateLimited.headers['retry-after']).toBeDefined();
+  });
+
+  it.each(['register', 'login', 'logout', 'me'])(
+    'should_refuse_unexpected_query_on_%s',
+    async (route) => {
+      const { app } = createTestContext();
+      const path = '/api/v1/auth/' + route + '?extra=1';
+      const result = await (
+        route === 'me'
+          ? request(app).get(path)
+          : request(app).post(path).set(CSRF_HEADERS)
+      ).expect(400);
+      expect(result.body.code).toBe('VALIDATION_ERROR');
+    },
+  );
+
+  it('should_reject_unknown_fields_at_logout', async () => {
+    const { app } = createTestContext();
+    const result = await request(app)
+      .post('/api/v1/auth/logout')
+      .set(CSRF_HEADERS)
+      .send({ extra: true })
+      .expect(400);
+    expect(result.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('should_not_issue_a_cookie_when_session_storage_fails', async () => {
+    const { app, database } = createTestContext();
+    const password = 'test password long enough';
+    await request(app)
+      .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
+      .send({ username: 'Test', email: 'test@example.com', password })
+      .expect(201);
+    database.exec(
+      "CREATE TRIGGER fail_save BEFORE INSERT ON sessions BEGIN SELECT RAISE(FAIL, 'test'); END",
+    );
+    const result = await request(app)
+      .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
+      .send({ identifier: 'Test', password })
+      .expect(500);
+    expect(result.body.code).toBe('INTERNAL_ERROR');
+    expect(result.headers['set-cookie']).toBeUndefined();
+    expect(
+      database.prepare('SELECT count(*) FROM sessions').pluck().get(),
+    ).toBe(0);
   });
 });
