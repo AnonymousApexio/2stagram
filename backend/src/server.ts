@@ -3,9 +3,13 @@ import { createApp } from './app.ts';
 
 const LOGGER = pino();
 const PORT = Number(process.env.PORT ?? 3000);
-const SERVER = createApp().listen(PORT, process.env.HOST ?? '127.0.0.1', () => {
-  LOGGER.info({ port: PORT }, 'Serveur démarré');
-});
+const SERVER = createApp({ startPublicationCleanup: true }).listen(
+  PORT,
+  process.env.HOST ?? '127.0.0.1',
+  () => {
+    LOGGER.info({ port: PORT }, 'Serveur démarré');
+  },
+);
 
 SERVER.on('error', (error) => {
   LOGGER.fatal(

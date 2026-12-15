@@ -29,6 +29,7 @@ RUN npm ci --omit=dev --workspace @2stagram/backend --workspace @2stagram/shared
 FROM node:24-bookworm-slim AS backend
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+RUN apt-get update && apt-get install -y --no-install-recommends libimage-exiftool-perl && rm -rf /var/lib/apt/lists/*
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/backend ./backend
 COPY --from=build --chown=node:node /app/shared/package.json ./shared/package.json

@@ -4,6 +4,17 @@ import express from 'express';
 import type { ErrorRequestHandler, Express } from 'express';
 import session from 'express-session';
 import helmet from 'helmet';
+import type { DestinationStream } from 'pino';
+import { ZodError } from 'zod';
+import { createPublicationRouter } from './routes/publications.ts';
+import type { PublicationRuntime } from './routes/publications.ts';
+import { createPublicationSettingRouter } from './routes/publication-settings.ts';
+import { createPublicationRuntime } from './services/publication-runtime.ts';
+import {
+  PublicationError,
+  toPublicationErrorResponse,
+} from './lib/publication-errors.ts';
+import { createPublicationHttpLogger } from './lib/publication-http-logger.ts';
 
 import { createAuthController } from './controllers/auth-controller.ts';
 import { migrateDatabase, openDatabase } from './lib/database.ts';
@@ -19,6 +30,10 @@ import { createPasswordHasher } from './services/password-hasher.ts';
 
 /** Options de création de l'application HTTP. */
 export interface AppOptions {
+  mediaDirectory?: string;
+  startPublicationCleanup?: boolean;
+  publications?: PublicationRuntime;
+  logDestination?: DestinationStream;
   database?: Database.Database;
   allowedOrigin?: string;
   sessionSecret?: string;
@@ -63,6 +78,14 @@ const handleError: ErrorRequestHandler = (
   next,
 ) => {
   if (response.headersSent) return next(error);
+  if (error instanceof PublicationError || error instanceof ZodError) {
+    response.err = error;
+    const failure = toPublicationErrorResponse(error);
+    response.status(failure.status).json(failure.body);
+    return;
+  }
+  response.err =
+    error instanceof Error ? error : new Error('Unexpected request failure.');
   const type = error instanceof Error && 'type' in error ? error.type : '';
   let failure = {
     status: 500,
@@ -165,6 +188,26 @@ export function createApp(options: AppOptions = {}): Express {
       rateLimitWindowMs: options.rateLimitWindowMs,
     }),
   );
+
+  const publications =
+    options.publications ??
+    createPublicationRuntime({
+      database,
+      users: userRepository,
+      directory: options.mediaDirectory ?? process.env.MEDIA_PATH ?? 'media',
+      allowedOrigins: [allowedOrigin].flat(),
+      startCleanup: options.startPublicationCleanup,
+    });
+  app.use(
+    '/api/v1/posts',
+    createPublicationHttpLogger(options.logDestination),
+    createPublicationRouter(publications),
+  );
+  app.use(
+    '/api/v1/users/me/publication-settings',
+    createPublicationHttpLogger(options.logDestination),
+  );
+  app.use('/api/v1/users', createPublicationSettingRouter(publications));
 
   app.use((request, response) => {
     response.status(404).json({
