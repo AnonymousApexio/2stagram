@@ -21,6 +21,8 @@ function seedAndRead(): unknown[][] {
     'conversation_members',
     'messages',
     'message_attachments',
+    'reports',
+    'notifications',
   ].map((table) =>
     database.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
   );

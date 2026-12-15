@@ -10,9 +10,11 @@ import {
   media,
   messageAttachments,
   messages,
+  notifications,
   postHashtags,
   postReactions,
   posts,
+  reports,
   savedPosts,
   userSanctions,
   users,
@@ -237,6 +239,101 @@ function buildSocial() {
 }
 
 /**
+ * Three reports in each state, and the notifications that the seeded
+ * actions would have sent (docs/db §4.15, §4.16). The warning of account 3
+ * is sanction 1; moderation notifications carry no actor.
+ */
+function buildModeration() {
+  const at = minutesAfterReference;
+  const moderation = {
+    status: 'resolved' as const,
+    moderatorId: 2,
+    resolvedAt: at(40),
+  };
+  return {
+    reports: [
+      {
+        id: 1,
+        reporterId: 4,
+        targetType: 'post' as const,
+        postId: 3,
+        targetSnapshot: JSON.stringify({ postId: 3 }),
+        reason: 'spam' as const,
+        status: 'pending' as const,
+        reportedAt: at(30),
+      },
+      {
+        id: 2,
+        reporterId: 5,
+        targetType: 'comment' as const,
+        commentId: 2,
+        targetSnapshot: JSON.stringify({ commentId: 2 }),
+        reason: 'harassment' as const,
+        ...moderation,
+        reportedAt: at(31),
+      },
+      {
+        id: 3,
+        reporterId: 6,
+        targetType: 'user' as const,
+        reportedUserId: 3,
+        reason: 'other' as const,
+        details: 'Usurpe le pseudo d’un autre compte.',
+        ...moderation,
+        status: 'dismissed' as const,
+        reportedAt: at(32),
+      },
+    ],
+    notifications: [
+      {
+        recipientId: 1,
+        actorId: 2,
+        notificationType: 'like' as const,
+        postId: 1,
+      },
+      {
+        recipientId: 1,
+        actorId: 2,
+        notificationType: 'comment' as const,
+        commentId: 1,
+      },
+      {
+        recipientId: 1,
+        actorId: 4,
+        notificationType: 'friend_request' as const,
+      },
+      {
+        recipientId: 1,
+        actorId: 2,
+        notificationType: 'friend_accepted' as const,
+      },
+      {
+        recipientId: 1,
+        actorId: 2,
+        notificationType: 'message' as const,
+        messageId: 2,
+      },
+      {
+        recipientId: 5,
+        actorId: null,
+        notificationType: 'moderation' as const,
+        reportId: 2,
+      },
+      {
+        recipientId: 3,
+        actorId: null,
+        notificationType: 'moderation' as const,
+        sanctionId: 1,
+      },
+    ].map((row, index) => ({
+      ...row,
+      isRead: index < 2,
+      createdAt: at(50 + index),
+    })),
+  };
+}
+
+/**
  * Fills an empty database with reproducible development data: the same
  * accounts on every run, thanks to a fixed seed and reference date.
  *
@@ -254,6 +351,7 @@ export function seedDatabase(
   const seededUsers = buildUsers(options.passwordHash);
   const publications = buildPublications();
   const social = buildSocial();
+  const moderation = buildModeration();
   const db = drizzle({ client: database });
   database.transaction(() => {
     db.insert(users).values(seededUsers).run();
@@ -288,5 +386,7 @@ export function seedDatabase(
     db.insert(conversationMembers).values(social.members).run();
     db.insert(messages).values(social.messages).run();
     db.insert(messageAttachments).values(social.attachments).run();
+    db.insert(reports).values(moderation.reports).run();
+    db.insert(notifications).values(moderation.notifications).run();
   })();
 }

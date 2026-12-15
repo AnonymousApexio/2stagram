@@ -62,6 +62,28 @@ export const STAGING_STATES = ['staged', 'orphaned'] as const;
 export const TREND_PERIODS = ['7d'] as const;
 /** States of a friendship [D49]. */
 export const FRIENDSHIP_STATUSES = ['pending', 'accepted'] as const;
+/** What a report targets (docs/db §4.15). */
+export const REPORT_TARGET_TYPES = ['post', 'comment', 'user'] as const;
+/** Closed list of report reasons; `other` requires details, checked by the app. */
+export const REPORT_REASONS = [
+  'spam',
+  'harassment',
+  'offensive_content',
+  'other',
+] as const;
+/** Processing states of a report. */
+export const REPORT_STATUSES = ['pending', 'resolved', 'dismissed'] as const;
+/** The eight notification types (docs/db §4.16, D21). */
+export const NOTIFICATION_TYPES = [
+  'like',
+  'comment',
+  'reply',
+  'reshare',
+  'friend_request',
+  'friend_accepted',
+  'message',
+  'moderation',
+] as const;
 
 function sqlList(values: readonly string[]): SQL {
   return sql.raw(values.map((value) => `'${value}'`).join(', '));
@@ -744,5 +766,206 @@ export const messageAttachments = sqliteTable(
       requiredLength(table.filePath, 512),
     ),
     requiredDate('ck_message_attachments_created_at_format', table.createdAt),
+  ],
+);
+
+/**
+ * Idempotent post creation (docs/db §4.10, D23). The four conditional
+ * writes of §10.6 live in the backend; the base keeps one row per key.
+ */
+export const idempotencyReservations = sqliteTable(
+  'idempotency_reservations',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    // NO ACTION: a replay must answer 404 by an explicit test (§5.2).
+    postId: integer('post_id').references(() => posts.id, {
+      onDelete: 'no action',
+    }),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+    heartbeatAt: text('heartbeat_at').notNull(),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'pk_idempotency_reservations',
+      columns: [table.userId, table.key],
+    }),
+    check('ck_idempotency_reservations_key', requiredLength(table.key, 128)),
+    requiredDate(
+      'ck_idempotency_reservations_created_at_format',
+      table.createdAt,
+    ),
+    requiredDate(
+      'ck_idempotency_reservations_heartbeat_at_format',
+      table.heartbeatAt,
+    ),
+    requiredDate(
+      'ck_idempotency_reservations_expires_at_format',
+      table.expiresAt,
+    ),
+  ],
+);
+
+/**
+ * Reports on a post, a comment or an account (docs/db §4.15). The target
+ * link is emptied by an explicit UPDATE when the content goes (D31): never
+ * by cascade, and target_snapshot keeps the evidence.
+ */
+export const reports = sqliteTable(
+  'reports',
+  {
+    id: integer('id').primaryKey(),
+    reporterId: integer('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'no action' }),
+    targetType: text('target_type', { enum: REPORT_TARGET_TYPES }).notNull(),
+    postId: integer('post_id').references(() => posts.id, {
+      onDelete: 'no action',
+    }),
+    commentId: integer('comment_id').references(() => comments.id, {
+      onDelete: 'no action',
+    }),
+    reportedUserId: integer('reported_user_id').references(() => users.id, {
+      onDelete: 'no action',
+    }),
+    targetSnapshot: text('target_snapshot'),
+    reason: text('reason', { enum: REPORT_REASONS }).notNull(),
+    details: text('details'),
+    status: text('status', { enum: REPORT_STATUSES }).notNull(),
+    moderatorId: integer('moderator_id').references(() => users.id, {
+      onDelete: 'no action',
+    }),
+    reportedAt: text('reported_at').notNull().$defaultFn(nowIso),
+    resolvedAt: text('resolved_at'),
+  },
+  (table) => [
+    index('idx_reports_status_reported_at').on(table.status, table.reportedAt),
+    index('idx_reports_post_id')
+      .on(table.postId)
+      .where(sql`${table.postId} IS NOT NULL`),
+    index('idx_reports_comment_id')
+      .on(table.commentId)
+      .where(sql`${table.commentId} IS NOT NULL`),
+    index('idx_reports_reported_user_id')
+      .on(table.reportedUserId)
+      .where(sql`${table.reportedUserId} IS NOT NULL`),
+    uniqueIndex('uq_reports_reporter_id_post_id')
+      .on(table.reporterId, table.postId)
+      .where(sql`${table.postId} IS NOT NULL`),
+    uniqueIndex('uq_reports_reporter_id_comment_id')
+      .on(table.reporterId, table.commentId)
+      .where(sql`${table.commentId} IS NOT NULL`),
+    uniqueIndex('uq_reports_reporter_id_reported_user_id')
+      .on(table.reporterId, table.reportedUserId)
+      .where(sql`${table.reportedUserId} IS NOT NULL`),
+    check(
+      'ck_reports_target_type',
+      sql`${table.targetType} IN (${sqlList(REPORT_TARGET_TYPES)})`,
+    ),
+    check(
+      'ck_reports_reason',
+      sql`${table.reason} IN (${sqlList(REPORT_REASONS)})`,
+    ),
+    check(
+      'ck_reports_status',
+      sql`${table.status} IN (${sqlList(REPORT_STATUSES)})`,
+    ),
+    // At most one target, matching target_type. Zero is allowed on purpose:
+    // the link is emptied when the content is deleted (D31).
+    check(
+      'ck_reports_target',
+      sql`(${table.postId} IS NOT NULL) + (${table.commentId} IS NOT NULL)
+          + (${table.reportedUserId} IS NOT NULL) <= 1
+        AND (${table.postId} IS NULL OR ${table.targetType} = 'post')
+        AND (${table.commentId} IS NULL OR ${table.targetType} = 'comment')
+        AND (${table.reportedUserId} IS NULL OR ${table.targetType} = 'user')`,
+    ),
+    check(
+      'ck_reports_resolution',
+      sql`(${table.status} = 'pending' AND ${table.resolvedAt} IS NULL
+          AND ${table.moderatorId} IS NULL)
+        OR (${table.status} IN ('resolved', 'dismissed')
+          AND ${table.resolvedAt} IS NOT NULL AND ${table.moderatorId} IS NOT NULL)`,
+    ),
+    check(
+      'ck_reports_self',
+      sql`${table.reportedUserId} IS NULL OR ${table.reporterId} <> ${table.reportedUserId}`,
+    ),
+    check('ck_reports_details', optionalLength(table.details, 2000)),
+    requiredDate('ck_reports_reported_at_format', table.reportedAt),
+    optionalDate('ck_reports_resolved_at_format', table.resolvedAt),
+  ],
+);
+
+/** Notifications (docs/db §4.16, D21, D57). Targets survive as SET NULL. */
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: integer('id').primaryKey(),
+    recipientId: integer('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    actorId: integer('actor_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    notificationType: text('notification_type', {
+      enum: NOTIFICATION_TYPES,
+    }).notNull(),
+    postId: integer('post_id').references(() => posts.id, {
+      onDelete: 'set null',
+    }),
+    commentId: integer('comment_id').references(() => comments.id, {
+      onDelete: 'set null',
+    }),
+    messageId: integer('message_id').references(() => messages.id, {
+      onDelete: 'set null',
+    }),
+    reportId: integer('report_id').references(() => reports.id, {
+      onDelete: 'set null',
+    }),
+    sanctionId: integer('sanction_id').references(() => userSanctions.id, {
+      onDelete: 'set null',
+    }),
+    isRead: integer('is_read', { mode: 'boolean' }).notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    index('idx_notifications_recipient_id_is_read_created_at').on(
+      table.recipientId,
+      table.isRead,
+      table.createdAt,
+    ),
+    // Added in #61: finds the notifications when a report is purged (D40).
+    index('idx_notifications_report_id').on(table.reportId),
+    index('idx_notifications_recipient_id_created_at').on(
+      table.recipientId,
+      table.createdAt,
+    ),
+    check(
+      'ck_notifications_self',
+      sql`${table.actorId} IS NULL OR ${table.actorId} <> ${table.recipientId}`,
+    ),
+    // At most one target, matching the type; `like` may target a comment (D57).
+    check(
+      'ck_notifications_target',
+      sql`(${table.postId} IS NOT NULL) + (${table.commentId} IS NOT NULL)
+          + (${table.messageId} IS NOT NULL) + (${table.reportId} IS NOT NULL)
+          + (${table.sanctionId} IS NOT NULL) <= 1
+        AND (${table.postId} IS NULL OR ${table.notificationType} IN ('like', 'reshare'))
+        AND (${table.commentId} IS NULL OR ${table.notificationType} IN ('like', 'comment', 'reply'))
+        AND (${table.messageId} IS NULL OR ${table.notificationType} = 'message')
+        AND (${table.reportId} IS NULL OR ${table.notificationType} = 'moderation')
+        AND (${table.sanctionId} IS NULL OR ${table.notificationType} = 'moderation')`,
+    ),
+    check(
+      'ck_notifications_notification_type',
+      sql`${table.notificationType} IN (${sqlList(NOTIFICATION_TYPES)})`,
+    ),
+    check('ck_notifications_is_read', sql`${table.isRead} IN (0, 1)`),
+    requiredDate('ck_notifications_created_at_format', table.createdAt),
   ],
 );
