@@ -30,9 +30,20 @@ npm.cmd test -- backend/tests/integration/publication-runtime.test.ts backend/te
 npm.cmd run docs:publications
 ```
 
-Le premier passage a confirmé trois échecs HTTP attendus avant le montage
-des routes. Après raccordement, les 870 tests backend et shared passent.
-La persistance et le raccordement ont 96,05 % de couverture en lignes et
-86,36 % en branches sur les quatre fichiers d’adaptation SQLite et de
-composition. La suite globale Windows signale toujours les deux échecs des
-tests de l’audit documentaire. L’image Docker reste à construire et à tester.
+## Vérifier ExifTool dans l’image du backend
+
+Depuis la racine du dépôt, après la préparation du fichier `.env` :
+
+```sh
+docker compose build backend
+docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" backend node tests/docker/publication-mp4.mjs
+```
+
+Le test utilise une vidéo de deux images générée pour ce contrôle. Il appelle
+le même traitement que la route de publication et vérifie que le titre est
+supprimé et que les données vidéo restent identiques. Il échoue si ExifTool
+est absent. Le répertoire des tests est monté en lecture seule.
+
+Avec Node 24, le workspace partagé compilé et ExifTool disponible dans le
+PATH, le même test se lance hors conteneur avec
+`node tests/docker/publication-mp4.mjs`.

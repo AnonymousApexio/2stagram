@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { createPublicationRepository } from '../../src/repositories/publication-repository.ts';
 import { createPublicationClaims } from '../../src/repositories/publication-claims.ts';
 import {
   createTestDatabase,
@@ -60,4 +61,47 @@ it('should_preserve_valid_reservation_when_same_key_has_a_different_payload', ()
   ).toEqual({
     request_hash: request.fingerprint,
   });
+});
+
+it('should_allow_reusing_an_expired_key_without_replaying_the_previous_video', () => {
+  const { repository } = createPublicationRepository(
+    database,
+    () => new Date(now),
+  );
+  const pending = repository.claimCreation(request);
+  if (pending.state !== 'claimed') throw new Error('Expected initial lease.');
+  const key = '11111111-1111-4111-8111-111111111111.mp4';
+  repository.queueCleanup({ key, notBefore: now + 3600000 });
+  const result = repository.completeCreation(pending.claim, {
+    user_id: '1',
+    caption: null,
+    createdAt: VALID_AT,
+    updatedAt: VALID_AT,
+    visibility: 'public',
+    version: 1,
+    media: {
+      key,
+      mimeType: 'video/mp4',
+      size: 1024,
+      width: null,
+      height: null,
+    },
+  });
+  expect(result).toMatchObject({
+    media: { key, mimeType: 'video/mp4', size: 1024 },
+  });
+  expect(repository.claimCreation(request).state).toBe('replay');
+  const next = repository.claimCreation({
+    ...request,
+    now: request.expiresAt,
+    expiresAt: request.expiresAt + 86400000,
+    fingerprint: 'b'.repeat(64),
+  });
+  expect(next.state).toBe('claimed');
+  expect(
+    database.prepare('SELECT post_id FROM idempotency_reservations').all(),
+  ).toEqual([{ post_id: null }]);
+  expect(
+    database.prepare('SELECT media_type,file_format FROM media').get(),
+  ).toEqual({ media_type: 'video', file_format: 'mp4' });
 });

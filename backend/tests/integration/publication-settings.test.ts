@@ -1,3 +1,4 @@
+import express from 'express';
 import request from 'supertest';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,11 @@ import {
   POST_ID,
   VIEWER,
 } from '../support/publication-fixture.ts';
-import type { PublicationRuntime } from '../../src/routes/publications.ts';
+import { createPublicationSettingRouter } from '../../src/routes/publication-settings.ts';
+import {
+  createPublicationRouter,
+  type PublicationRuntime,
+} from '../../src/routes/publications.ts';
 
 let png: Buffer;
 beforeAll(async () => {
@@ -229,4 +234,37 @@ describe('Publication visibility setting HTTP integration', () => {
     expect(replay.body).toEqual(first.body);
     expect(f.posts.size).toBe(1);
   });
+});
+
+it.each([
+  ['/posts', createPublicationRouter],
+  ['/me/publication-settings', createPublicationSettingRouter],
+] as const)(
+  'should_refuse_%s_when_runtime_is_missing',
+  async (path, router) => {
+    const app = express();
+    app.use(router());
+    await request(app).get(path).expect(503);
+  },
+);
+
+it('should_reject_origins_with_a_path_before_serving_settings', () => {
+  const { runtime } = setup();
+  expect(() =>
+    createPublicationSettingRouter({
+      ...runtime,
+      allowedOrigins: ['https://app.example/path'],
+    }),
+  ).toThrow('canonical origins');
+});
+
+it('should_refuse_settings_when_identity_lookup_fails', async () => {
+  const { app, runtime } = setup();
+  vi.mocked(runtime.resolveIdentity).mockRejectedValueOnce(
+    new Error('database offline'),
+  );
+  const result = await request(app)
+    .get('/api/v1/users/me/publication-settings')
+    .expect(503);
+  expect(result.body.code).toBe('SECURITY_UNAVAILABLE');
 });

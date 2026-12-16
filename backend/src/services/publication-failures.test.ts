@@ -276,3 +276,48 @@ describe('Publication replay and failures', () => {
     expect(f.storage.remove).not.toHaveBeenCalled();
   });
 });
+
+describe('Publication reservation during media processing', () => {
+  it.each(['renewed', 'lost', 'unavailable'])(
+    'should_protect_a_slow_upload_when_the_lease_is_%s',
+    async (state) => {
+      const f = fixture();
+      const refresh = vi.fn<NonNullable<typeof f.repository.refreshCreation>>(
+        (claim) => {
+          if (state === 'unavailable') throw new Error('Database offline');
+          return state === 'renewed' ? claim : undefined;
+        },
+      );
+      f.repository.refreshCreation = refresh;
+      const service = createPublicationService(f.dependencies);
+      vi.useFakeTimers();
+      try {
+        const write = f.storage.write.getMockImplementation();
+        if (!write) throw new Error('Missing fixture writer');
+        f.storage.write.mockImplementationOnce(async (...args) => {
+          await vi.advanceTimersByTimeAsync(10000);
+          await write(...args);
+        });
+        const result = service.create(CREATE);
+        if (state === 'renewed') {
+          await expect(result).resolves.toMatchObject({ isReplayed: false });
+          expect(f.posts.size).toBe(1);
+        } else {
+          if (state === 'lost')
+            await expect(result).rejects.toMatchObject({
+              status: 409,
+              code: 'IDEMPOTENCY_CONFLICT',
+            });
+          else await expect(result).rejects.toThrow('Database offline');
+          expect(f.posts.size).toBe(0);
+          expect(f.files.size).toBe(0);
+          expect(f.jobs.size).toBe(0);
+        }
+        expect(refresh).toHaveBeenCalledOnce();
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+});
