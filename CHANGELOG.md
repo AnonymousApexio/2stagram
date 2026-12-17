@@ -57,6 +57,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Seed de développement : les médias et la pièce jointe portent des noms UUID
+  en `.webp`, comme le stockage des publications, et leurs images sont
+  écrites dans `MEDIA_PATH` ; avant, chaque média semé renvoyait une erreur
+  500 (#86).
 - Dépendances vulnérables du 23 octobre 2026 mises à jour (proxy-addr, sharp,
   vite, vitest, markdown-it) et overrides documentaires `tinypool` et
   `postcss-selector-parser`, faute de correctif dans Docusaurus.

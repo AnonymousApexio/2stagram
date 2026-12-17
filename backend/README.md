@@ -19,4 +19,6 @@ npm run db:generate -- --name <description>.
 Toute migration qui crée ou reconstruit sessions doit être corrigée à la main
 pour idx_sessions_user_id (commentaire dans schema.ts).
 Seed de développement : npm run db:seed, sur une base vide, avec
-NODE_ENV=development dans le fichier .env (voir .env.example).
+NODE_ENV=development dans le fichier .env (voir .env.example). Il écrit
+aussi ses images WebP dans MEDIA_PATH (media par défaut), sous les noms
+attendus par le stockage des publications.
