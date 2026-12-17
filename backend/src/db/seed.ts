@@ -21,7 +21,11 @@ import {
 } from '@2stagram/shared/db';
 import type Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { SEED_MEDIA_COUNT } from './seed-media.ts';
+import {
+  SEED_MEDIA_COUNT,
+  createSeedMedia,
+  writeSeedMedia,
+} from './seed-media.ts';
 import type { SeedMediaFile } from './seed-media.ts';
 
 const SEED = 2026;
@@ -402,4 +406,33 @@ export function seedDatabase(
     db.insert(reports).values(moderation.reports).run();
     db.insert(notifications).values(moderation.notifications).run();
   })();
+}
+
+/** Options of {@link seedDevelopment}. */
+export interface SeedRunOptions extends Omit<SeedOptions, 'mediaFiles'> {
+  /** Directory the backend serves media from (MEDIA_PATH). */
+  mediaDirectory: string;
+}
+
+/**
+ * Full development seed: the images are written first, then the rows in a
+ * single transaction. A failed write leaves the base untouched, so the seed
+ * can simply be run again; rewriting the images gives the same files.
+ *
+ * @param database - Open and migrated connection.
+ * @param options - Environment, password hash and media directory.
+ * @throws Outside development, before anything is written.
+ */
+export async function seedDevelopment(
+  database: Database.Database,
+  options: SeedRunOptions,
+): Promise<void> {
+  assertDevelopment(options.environment);
+  const mediaFiles = await createSeedMedia();
+  await writeSeedMedia(options.mediaDirectory, mediaFiles);
+  seedDatabase(database, {
+    environment: options.environment,
+    passwordHash: options.passwordHash,
+    mediaFiles,
+  });
 }
