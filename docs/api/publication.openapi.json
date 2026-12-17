@@ -3,7 +3,7 @@
   "info": {
     "title": "2stagram — Publication",
     "version": "1.0.0",
-    "description": "Contrat validé par Erin. Session, BDD et amitiés à raccorder. Détails dans docs/publication-technique.md."
+    "description": "Les routes de publication nécessitent une session valide. Voir docs/publication-integration.md."
   },
   "security": [{ "sessionCookie": [] }],
   "paths": {
@@ -3201,7 +3201,7 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "2stagram.sid",
-        "description": "Nom indicatif à aligner sur le module de Louis."
+        "description": "Cookie de session HttpOnly défini à la connexion."
       }
     }
   }

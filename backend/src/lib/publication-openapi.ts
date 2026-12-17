@@ -14,6 +14,7 @@ import {
   publicationErrorSchema,
   publicationSettingSchema,
 } from '@2stagram/shared';
+import { SESSION_COOKIE_NAME } from './session-store.ts';
 
 // The lockfile contains Zod 4.5 and 4.6. Pass validated JSON Schema across that
 // boundary, not branded instances or assertions hiding incompatible types.
@@ -123,7 +124,7 @@ export function createPublicationOpenApi() {
       title: '2stagram — Publication',
       version: '1.0.0',
       description:
-        'Contrat validé par Erin. Session, BDD et amitiés à raccorder. Détails dans docs/publication-technique.md.',
+        'Les routes de publication nécessitent une session valide. Voir docs/publication-integration.md.',
     },
     security: [{ sessionCookie: [] }],
     components: {
@@ -132,8 +133,8 @@ export function createPublicationOpenApi() {
         sessionCookie: {
           type: 'apiKey',
           in: 'cookie',
-          name: '2stagram.sid',
-          description: 'Nom indicatif à aligner sur le module de Louis.',
+          name: SESSION_COOKIE_NAME,
+          description: 'Cookie de session HttpOnly défini à la connexion.',
         },
       },
     },
