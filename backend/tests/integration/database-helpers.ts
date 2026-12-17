@@ -2,6 +2,10 @@ import type Database from 'better-sqlite3';
 import { expect } from 'vitest';
 import { migrateDatabase, openDatabase } from '../../src/lib/database.ts';
 
+/** Name rule of the media storage of the publications (#65). */
+export const STORAGE_KEY =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp4)$/;
+
 export const VALID_AT = '2026-11-24T10:00:00.000Z';
 
 type Row = Record<string, string | number | null>;
