@@ -314,10 +314,9 @@ export function createPublicationService(
     };
   }
   /**
-   * Atomically applies one visibility choice to the account and all posts it
-   * owns.
+   * Saves the account visibility used when reading its publications.
    * @param request - Authenticated account and untrusted setting body.
-   * @returns The saved setting and number of changed posts.
+   * @returns The saved account setting.
    * @throws Validation, authentication or pre-commit storage failures.
    */
   function updatePublicationSetting(request: {

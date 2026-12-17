@@ -15,7 +15,7 @@ export function createPublicationFileStorage(directory: string): MediaStorage {
   const root = resolve(directory);
   function pathFor(key: string): string {
     if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp4|webm)$/.test(
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp4)$/.test(
         key,
       )
     ) {

@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createPublicationPersistence } from '../../src/repositories/publication-persistence.ts';
 import {
   createTestDatabase,
@@ -31,6 +31,60 @@ beforeEach(() => {
   insertValid(db, 'media_staging', { file_path: filePath });
 });
 afterEach(() => db.close());
+
+it('should_use_the_ordered_index_when_reading_the_global_feed', () => {
+  const persistence = createPublicationPersistence(db);
+  const prepare = vi.spyOn(db, 'prepare');
+  persistence.listVisible({ viewerId: 1, acceptedFriendIds: [], limit: 20 });
+  const sql = prepare.mock.calls.find(([query]) =>
+    /order by/i.test(query),
+  )?.[0];
+  prepare.mockRestore();
+  if (!sql) throw new Error('Missing feed query');
+  // Replay the actual parameterized query with one binding per placeholder.
+  const plan = db
+    .prepare<unknown[], { detail: string }>('EXPLAIN QUERY PLAN ' + sql)
+    .all(...Array.from(sql.matchAll(/\?/g), () => 1))
+    .map((row) => row.detail);
+  expect(plan).toContainEqual(
+    expect.stringContaining('idx_posts_published_at_id'),
+  );
+  expect(plan.join(' ')).not.toContain('TEMP B-TREE');
+});
+
+it('should_only_list_originals_when_a_reshare_has_no_media', () => {
+  const persistence = createPublicationPersistence(db);
+  const postId = persistence.createOriginal(input);
+  insertValid(db, 'posts', {
+    id: postId + 1,
+    user_id: 2,
+    source_post_id: postId,
+    root_post_id: postId,
+  });
+  const query = { viewerId: 2, acceptedFriendIds: [], limit: 20 };
+  expect(persistence.listVisible(query).map((row) => row.post.id)).toEqual([
+    postId,
+  ]);
+  expect(persistence.findForAccess(postId + 1, 2)).toBeUndefined();
+});
+
+it('should_mark_an_existing_staging_entry_as_orphaned_when_deleting', () => {
+  const persistence = createPublicationPersistence(db);
+  const postId = persistence.createOriginal(input);
+  insertValid(db, 'media_staging', { file_path: filePath });
+  expect(
+    persistence.deleteOriginal({
+      postId,
+      userId: 1,
+      expectedVersion: 1,
+      deletedAt: VALID_AT,
+    }),
+  ).toBe(true);
+  expect(
+    db.prepare('SELECT file_path, state FROM media_staging').all(),
+  ).toEqual([{ file_path: filePath, state: 'orphaned' }]);
+  expect(db.prepare('SELECT id FROM media').all()).toEqual([]);
+});
 
 it('should_allocate_post_id_and_consume_staging_when_post_and_media_commit', () => {
   const persistence = createPublicationPersistence(db);

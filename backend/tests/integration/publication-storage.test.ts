@@ -50,6 +50,7 @@ describe('Real filesystem media adapter', () => {
     'C:\\outside',
     'x'.repeat(1000),
     KEY + '.exe',
+    KEY.replace('.webp', '.webm'),
   ])(
     'should_reject_traversal_when_storage_key_is_untrusted_%#',
     async (key) => {

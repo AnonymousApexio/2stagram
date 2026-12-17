@@ -106,6 +106,10 @@ export function createPublicationPersistence(connection: Database.Database) {
           }),
         ),
       )
+      .onConflictDoUpdate({
+        target: mediaStaging.filePath,
+        set: { state: 'orphaned' },
+      })
       .run();
   }
 
@@ -143,6 +147,7 @@ export function createPublicationPersistence(connection: Database.Database) {
   }
 
   function selectOriginals() {
+    // Only originals own media (D19). A sourcePostId filter adds a sort.
     return db
       .select({
         post: posts,
@@ -158,7 +163,6 @@ export function createPublicationPersistence(connection: Database.Database) {
   function readableBy(viewerId: number) {
     return and(
       isNull(posts.deletedAt),
-      isNull(posts.sourcePostId),
       isNull(users.deletedAt),
       notExists(
         db
