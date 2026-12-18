@@ -95,6 +95,10 @@ installation, audit et essais de migrations. L'exception d'acceptation de cet
 avis n'est plus nécessaire ; l'exception documentaire ci-dessous est inchangée
 et ne s'applique jamais à l'audit applicatif.
 
+Contrôle du 16 décembre 2026. Vite passe de 8.3.5 à 8.3.7 pour corriger
+[l’avis critique sur le serveur de développement](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+Le serveur local reste lié à `127.0.0.1`.
+
 ## Docusaurus
 
 Contrôle du 10 septembre 2026 : 17 dépendances affectées transitivement par

@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Gestion des publications avec stockage SQLite, contrôle de visibilité,
+  traitement des médias et création idempotente (#65).
 - Installation reproductible des outils avec versions épinglées.
 - Points d'entrée minimaux React et Express.
 - Configurations Docker, nginx, CI, qualité et documentation.
@@ -68,6 +70,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- Mise à jour de Vite en 8.3.7 pour corriger GHSA-p4f5-76q4-ffq7.
 - Correction de GHSA-67mh-4wv8-2f99 : remplacement ciblé d'esbuild 0.18.20
   par 0.25.12 dans l'ancien chargeur de Drizzle Kit, avec lockfile et
   autorisations d'installation alignés. Drizzle Kit reste sur sa version stable.

@@ -39,6 +39,7 @@
     "audit:dependencies": "node scripts/audit.ts",
     "sbom": "npm sbom --sbom-format cyclonedx",
     "docs:api": "npm run build:shared && typedoc",
+    "docs:publications": "npm run build:shared && node scripts/publication-openapi.ts",
     "docs:site": "npm run docs:api && node scripts/sync-docs.ts && npm run build --prefix docs-site",
     "docs:dev": "npm run start --prefix docs-site",
     "audit:docs": "node scripts/audit-docs.ts",
