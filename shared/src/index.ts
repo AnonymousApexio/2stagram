@@ -7,3 +7,14 @@
 
 export * from './schemas/auth.js';
 export * from './schemas/publications.js';
+export {
+  hashtagNameSchema,
+  hashtagParamsSchema,
+  hashtagPostsQuerySchema,
+  hashtagSearchQuerySchema,
+  hashtagSearchResponseSchema,
+  hashtagTrendingQuerySchema,
+  hashtagTrendingResponseSchema,
+  type HashtagSearchResponse,
+  type HashtagTrendingResponse,
+} from './schemas/hashtags.js';
