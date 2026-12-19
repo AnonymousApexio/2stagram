@@ -21,6 +21,12 @@ import {
 } from '@2stagram/shared/db';
 import type Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
+import {
+  SEED_MEDIA_COUNT,
+  createSeedMedia,
+  writeSeedMedia,
+} from './seed-media.ts';
+import type { SeedMediaFile } from './seed-media.ts';
 
 const SEED = 2026;
 const REFERENCE_DATE = new Date('2026-01-01T00:00:00.000Z');
@@ -33,6 +39,19 @@ export interface SeedOptions {
   environment: string | undefined;
   /** argon2id hash shared by every seeded account. */
   passwordHash: string;
+  /** Images from createSeedMedia(): one per post, the last one attached. */
+  mediaFiles: readonly SeedMediaFile[];
+}
+
+/** Columns of a seeded media row that come from its file. */
+function fileColumns(file: SeedMediaFile) {
+  return {
+    mediaType: 'photo' as const,
+    fileFormat: 'webp' as const,
+    sizeBytes: file.data.length,
+    width: file.width,
+    height: file.height,
+  };
 }
 
 /**
@@ -85,7 +104,7 @@ interface Publications {
 }
 
 /** One original post with its photo per account, then one reshare. */
-function buildPublications(): Publications {
+function buildPublications(mediaFiles: readonly SeedMediaFile[]): Publications {
   const at = () => faker.date.recent({ days: 30 }).toISOString();
   const result: Publications = {
     posts: [],
@@ -96,10 +115,10 @@ function buildPublications(): Publications {
     savedPosts: [],
     postHashtags: [],
   };
-  for (let userId = 1; userId <= USER_COUNT; userId += 1) {
+  for (const [index, file] of mediaFiles.entries()) {
+    const userId = index + 1;
     const postId = userId;
     const hashtagId = (userId % HASHTAG_NAMES.length) + 1;
-    const path = `media/seed-${postId}.jpg`;
     const readerId = (userId % USER_COUNT) + 1;
     result.posts.push({
       id: postId,
@@ -109,13 +128,9 @@ function buildPublications(): Publications {
     });
     result.media.push({
       postId,
-      mediaType: 'photo',
-      fileFormat: 'jpg',
-      sanitizedPath: path,
-      displayPath: path,
-      sizeBytes: faker.number.int({ min: 50_000, max: 2_000_000 }),
-      width: 1080,
-      height: 1080,
+      ...fileColumns(file),
+      sanitizedPath: file.key,
+      displayPath: file.key,
       createdAt: at(),
     });
     result.postHashtags.push({ postId, hashtagId });
@@ -160,7 +175,7 @@ function minutesAfterReference(minutes: number): string {
  * Friends, one block, a private conversation and a group (docs/db §4.5,
  * §4.13, §4.14). Accounts 9 and 10 block each other and share nothing.
  */
-function buildSocial() {
+function buildSocial(attachment: SeedMediaFile) {
   const at = minutesAfterReference;
   const conversationMessages = [
     { conversationId: 1, authorId: 1 },
@@ -226,12 +241,8 @@ function buildSocial() {
     attachments: [
       {
         messageId: 2,
-        mediaType: 'photo' as const,
-        fileFormat: 'jpg' as const,
-        filePath: 'attachments/seed-2.jpg',
-        sizeBytes: 250_000,
-        width: 1080,
-        height: 1350,
+        ...fileColumns(attachment),
+        filePath: attachment.key,
         createdAt: at(11),
       },
     ],
@@ -346,11 +357,17 @@ export function seedDatabase(
   options: SeedOptions,
 ): void {
   assertDevelopment(options.environment);
+  const attachment = options.mediaFiles.at(USER_COUNT);
+  if (options.mediaFiles.length !== SEED_MEDIA_COUNT || !attachment) {
+    throw new Error(`Le seed attend ${SEED_MEDIA_COUNT} médias générés.`);
+  }
   faker.seed(SEED);
   faker.setDefaultRefDate(REFERENCE_DATE);
   const seededUsers = buildUsers(options.passwordHash);
-  const publications = buildPublications();
-  const social = buildSocial();
+  const publications = buildPublications(
+    options.mediaFiles.slice(0, USER_COUNT),
+  );
+  const social = buildSocial(attachment);
   const moderation = buildModeration();
   const db = drizzle({ client: database });
   database.transaction(() => {
@@ -389,4 +406,33 @@ export function seedDatabase(
     db.insert(reports).values(moderation.reports).run();
     db.insert(notifications).values(moderation.notifications).run();
   })();
+}
+
+/** Options of {@link seedDevelopment}. */
+export interface SeedRunOptions extends Omit<SeedOptions, 'mediaFiles'> {
+  /** Directory the backend serves media from (MEDIA_PATH). */
+  mediaDirectory: string;
+}
+
+/**
+ * Full development seed: the images are written first, then the rows in a
+ * single transaction. A failed write leaves the base untouched, so the seed
+ * can simply be run again; rewriting the images gives the same files.
+ *
+ * @param database - Open and migrated connection.
+ * @param options - Environment, password hash and media directory.
+ * @throws Outside development, before anything is written.
+ */
+export async function seedDevelopment(
+  database: Database.Database,
+  options: SeedRunOptions,
+): Promise<void> {
+  assertDevelopment(options.environment);
+  const mediaFiles = await createSeedMedia();
+  await writeSeedMedia(options.mediaDirectory, mediaFiles);
+  seedDatabase(database, {
+    environment: options.environment,
+    passwordHash: options.passwordHash,
+    mediaFiles,
+  });
 }
