@@ -25,6 +25,15 @@ afterEach(async () => {
 });
 
 describe('seed media', () => {
+  it('should_propagate_write_errors_when_the_parent_is_missing', async () => {
+    directory = await mkdtemp(join(tmpdir(), '2stagram-seed-'));
+    const [file] = files;
+    if (!file) throw new Error('Missing seed image');
+    await expect(
+      writeSeedMedia(directory, [{ ...file, key: join('missing', file.key) }]),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('should_name_every_file_like_the_media_storage_when_generated', () => {
     expect(files).toHaveLength(SEED_MEDIA_COUNT);
     for (const file of files) expect(file.key).toMatch(STORAGE_KEY);

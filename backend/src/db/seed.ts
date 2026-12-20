@@ -417,7 +417,7 @@ export interface SeedRunOptions extends Omit<SeedOptions, 'mediaFiles'> {
 /**
  * Full development seed: the images are written first, then the rows in a
  * single transaction. A failed write leaves the base untouched, so the seed
- * can simply be run again; rewriting the images gives the same files.
+ * can simply be run again with the same images.
  *
  * @param database - Open and migrated connection.
  * @param options - Environment, password hash and media directory.

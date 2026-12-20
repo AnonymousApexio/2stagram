@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
@@ -54,10 +54,11 @@ export async function createSeedMedia(): Promise<SeedMediaFile[]> {
 }
 
 /**
- * Writes the images into the media directory, under their keys.
+ * Creates missing seed images and reuses identical files on retries.
  *
  * @param directory - Value of MEDIA_PATH, created if missing.
  * @param files - Images from {@link createSeedMedia}.
+ * @throws If a key has different content or a filesystem operation fails.
  */
 export async function writeSeedMedia(
   directory: string,
@@ -65,10 +66,26 @@ export async function writeSeedMedia(
 ): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- Directory from trusted configuration.
   await mkdir(directory, { recursive: true });
-  await Promise.all(
-    files.map((file) =>
+  for (const file of files) {
+    const path = join(directory, file.key);
+    try {
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- Fixed UUID names built above.
-      writeFile(join(directory, file.key), file.data, { mode: 0o600 }),
-    ),
-  );
+      await writeFile(path, file.data, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (!(
+        error instanceof Error &&
+        'code' in error &&
+        error.code === 'EEXIST'
+      )) {
+        throw error;
+      }
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- Check the generated key before reading.
+      const entry = await lstat(path);
+      if (entry.isFile() && entry.size === file.data.length) {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- Regular file with the expected size.
+        if ((await readFile(path)).equals(file.data)) continue;
+      }
+      throw new Error('Seed media conflict: ' + file.key, { cause: error });
+    }
+  }
 }
