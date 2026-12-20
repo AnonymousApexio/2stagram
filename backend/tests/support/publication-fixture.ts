@@ -61,6 +61,7 @@ export function fixture() {
   const uuid = () =>
     `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`;
   const repository: PublicationRepository = {
+    searchHashtags: vi.fn(() => []),
     getPublicationVisibility: vi.fn(
       (userId) => publicationVisibility.get(userId) ?? 'public',
     ),

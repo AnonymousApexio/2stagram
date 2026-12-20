@@ -38,10 +38,14 @@ export interface PublicationRuntime {
  * Mounts the approved routes with session, origin, CSRF and upload guards.
  * @param runtime - Real adapters and exact origins; absent runtime fails
  *   closed.
- * @returns A router to mount at /api/v1/posts after the session middleware.
+ * @param scope - Resource mounted after the session middleware.
+ * @returns A protected router for the selected resource.
  * @throws If supplied origins are not explicit canonical origins.
  */
-export function createPublicationRouter(runtime?: PublicationRuntime): Router {
+export function createPublicationRouter(
+  runtime?: PublicationRuntime,
+  scope: 'posts' | 'hashtags' = 'posts',
+): Router {
   const router = Router();
   router.use((request, response, next) => {
     response.set('Cache-Control', 'private, no-cache');
@@ -87,6 +91,14 @@ export function createPublicationRouter(runtime?: PublicationRuntime): Router {
     }
     next();
   });
+  const service =
+    runtime.service ?? createPublicationService(runtime.dependencies);
+  if (scope === 'hashtags') {
+    router.get('/search', async (req, res) => {
+      res.json(await service.searchHashtags(actor(req), req.query));
+    });
+    return router;
+  }
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -120,8 +132,7 @@ export function createPublicationRouter(runtime?: PublicationRuntime): Router {
     response.once('close', release);
     next();
   };
-  const service =
-    runtime.service ?? createPublicationService(runtime.dependencies);
+
   const controller = createPublicationController(service, actor);
   router.route('/').get(controller.list).post(limiter, slot, controller.create);
   router

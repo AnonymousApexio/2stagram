@@ -1,4 +1,5 @@
-import { hashtagNameSchema } from '@2stagram/shared';
+import type { Actor, PublicationDependencies } from './publication-types.ts';
+import { hashtagNameSchema, hashtagSearchQuerySchema } from '@2stagram/shared';
 
 /**
  * Extracts unique normalized names only from original captions.
@@ -17,4 +18,27 @@ export function extractHashtags(
     if (tag.success) names.add(tag.data);
   }
   return [...names];
+}
+
+/**
+ * Builds authenticated search.
+ * @param dependencies - Publication repository and UTC clock.
+ * @param resolveFriends - Current accepted friendships.
+ * @returns Readers with validated query parameters.
+ */
+export function createHashtagReads(
+  dependencies: PublicationDependencies,
+  resolveFriends: PublicationDependencies['acceptedFriendIds'],
+) {
+  async function searchHashtags(actor: Actor, input: unknown) {
+    const { q, limit } = hashtagSearchQuerySchema.parse(input);
+    const friendIds = await resolveFriends(actor.id);
+    return {
+      items: dependencies.repository.searchHashtags(
+        { viewerId: actor.id, friendIds, limit },
+        q,
+      ),
+    };
+  }
+  return { searchHashtags };
 }

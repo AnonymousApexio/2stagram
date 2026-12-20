@@ -2,6 +2,8 @@ import { createDocument } from 'zod-openapi';
 import type { oas32 } from 'zod-openapi';
 import { z } from 'zod';
 import {
+  hashtagSearchQuerySchema,
+  hashtagSearchResponseSchema,
   createPostSchema,
   captionSchema,
   idempotencyKeySchema,
@@ -97,6 +99,12 @@ export function createPublicationOpenApi() {
       ],
     ),
   );
+  const readErrors = {
+    400: errors[400],
+    401: errors[401],
+    500: errors[500],
+    503: errors[503],
+  };
   const path = parameters('path', z.object({ postId: postPathIdSchema }));
   const mutationHeaders = z.object({
     origin: z.url(),
@@ -139,6 +147,21 @@ export function createPublicationOpenApi() {
       },
     },
     paths: {
+      '/api/v1/hashtags/search': {
+        get: {
+          operationId: 'searchHashtags',
+          description:
+            'Préfixe littéral de 1 à 100 caractères, # initial facultatif. Limite de 1 à 50, 20 par défaut.',
+          parameters: [...parameters('query', hashtagSearchQuerySchema)],
+          responses: {
+            ...readErrors,
+            '200': {
+              description: 'Hashtags accessibles',
+              ...json(hashtagSearchResponseSchema),
+            },
+          },
+        },
+      },
       '/api/v1/posts': {
         get: {
           operationId: 'listPosts',

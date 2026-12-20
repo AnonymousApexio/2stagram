@@ -75,6 +75,16 @@ export function createPublicationRepository(
       const row = persistence.findForAccess(id, Number(viewerId));
       return row && stored(row);
     },
+    searchHashtags(query, prefix) {
+      return persistence.searchHashtags(
+        {
+          viewerId: Number(query.viewerId),
+          acceptedFriendIds: query.friendIds.map(Number),
+          limit: query.limit,
+        },
+        prefix,
+      );
+    },
     list(query) {
       return persistence
         .listVisible({

@@ -23,6 +23,7 @@ import {
   createPublicationAccess,
   serializePost,
 } from './publication-access.ts';
+import { createHashtagReads } from './hashtags.ts';
 import { createPublicationStorageWorkflow } from './publication-storage-workflow.ts';
 import type {
   Actor,
@@ -376,6 +377,7 @@ export function createPublicationService(
     await media.cleanupKey(post.media.key);
   }
   return {
+    ...createHashtagReads(dependencies, access.friendIds),
     create,
     list,
     detail,

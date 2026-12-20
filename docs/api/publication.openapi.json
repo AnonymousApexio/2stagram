@@ -7,6 +7,141 @@
   },
   "security": [{ "sessionCookie": [] }],
   "paths": {
+    "/api/v1/hashtags/search": {
+      "get": {
+        "operationId": "searchHashtags",
+        "description": "Préfixe littéral de 1 à 100 caractères, # initial facultatif. Limite de 1 à 50, 20 par défaut.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                { "type": "number" },
+                { "type": "string", "pattern": "^[1-9][0-9]?$" }
+              ],
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hashtags accessibles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "allOf": [
+                              { "pattern": "^[\\p{L}\\p{Nd}_]+$" },
+                              { "pattern": "[\\p{L}\\p{Nd}]" }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": ["name"]
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["items"],
+                  "$schema": "https://json-schema.org/draft/2020-12/schema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Erreur 400 — voir le guide publication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "message": { "type": "string" },
+                    "details": { "type": "null" }
+                  },
+                  "additionalProperties": false,
+                  "required": ["code", "message", "details"],
+                  "$schema": "https://json-schema.org/draft/2020-12/schema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Erreur 401 — voir le guide publication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "message": { "type": "string" },
+                    "details": { "type": "null" }
+                  },
+                  "additionalProperties": false,
+                  "required": ["code", "message", "details"],
+                  "$schema": "https://json-schema.org/draft/2020-12/schema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur 500 — voir le guide publication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "message": { "type": "string" },
+                    "details": { "type": "null" }
+                  },
+                  "additionalProperties": false,
+                  "required": ["code", "message", "details"],
+                  "$schema": "https://json-schema.org/draft/2020-12/schema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Erreur 503 — voir le guide publication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "message": { "type": "string" },
+                    "details": { "type": "null" }
+                  },
+                  "additionalProperties": false,
+                  "required": ["code", "message", "details"],
+                  "$schema": "https://json-schema.org/draft/2020-12/schema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/posts": {
       "get": {
         "operationId": "listPosts",

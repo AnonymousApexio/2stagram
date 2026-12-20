@@ -23,6 +23,7 @@ import {
   userSanctions,
 } from '@2stagram/shared/db';
 
+import { searchVisibleTags, syncHashtags } from './hashtags.ts';
 type OriginalPublication = {
   userId: number;
   caption: string | null;
@@ -142,6 +143,7 @@ export function createPublicationPersistence(connection: Database.Database) {
           createdAt: input.publishedAt,
         })
         .run();
+      syncHashtags(transaction, post.id, input.caption);
       return post.id;
     });
   }
@@ -258,16 +260,20 @@ export function createPublicationPersistence(connection: Database.Database) {
    * @returns Whether one row was updated.
    */
   function updateCaption(input: CaptionUpdate): boolean {
-    const result = db
-      .update(posts)
-      .set({
-        caption: input.caption,
-        updatedAt: input.updatedAt,
-        version: sql`${posts.version} + 1`,
-      })
-      .where(ownedVersion(input))
-      .run();
-    return result.changes === 1;
+    return db.transaction((transaction) => {
+      const result = transaction
+        .update(posts)
+        .set({
+          caption: input.caption,
+          updatedAt: input.updatedAt,
+          version: sql`${posts.version} + 1`,
+        })
+        .where(ownedVersion(input))
+        .run();
+      if (result.changes !== 1) return false;
+      syncHashtags(transaction, input.postId, input.caption);
+      return true;
+    });
   }
 
   /**
@@ -351,6 +357,9 @@ export function createPublicationPersistence(connection: Database.Database) {
   }
 
   return {
+    searchHashtags(input: PublicationFeed, prefix: string) {
+      return searchVisibleTags(db, visibleTo(input), prefix, input.limit);
+    },
     createOriginal,
     findVisible,
     findForAccess,

@@ -1,5 +1,6 @@
 import type { Readable } from 'node:stream';
 import type {
+  HashtagSearchResponse,
   CursorPosition,
   Post,
   PostComment,
@@ -55,6 +56,10 @@ export type FeedQuery = PageQuery & {
 
 /** Synchronous SQLite adapter contract; mutations must be atomic and throw only before commit. */
 export interface PublicationRepository {
+  searchHashtags(
+    query: FeedQuery,
+    prefix: string,
+  ): HashtagSearchResponse['items'];
   /**
    * Reads an account's saved publication visibility, defaulting to public
    * when the account has never changed this setting.
