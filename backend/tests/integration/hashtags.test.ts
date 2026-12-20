@@ -1,5 +1,5 @@
 ﻿import request from 'supertest';
-import { beforeEach, afterEach, expect, it } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.ts';
 import { createPublicationRepository } from '../../src/repositories/publication-repository.ts';
 import { fixture, OWNER } from '../support/publication-fixture.ts';
@@ -127,4 +127,21 @@ it('should_rollback_when_link_write_fails', async () => {
     version: 1,
   });
   expect(links()).toEqual(['a']);
+});
+
+it('should_seek_the_name_index_when_searching_a_prefix', async () => {
+  const prepare = vi.spyOn(db, 'prepare');
+  await read('search?q=absent').expect(200, { items: [] });
+  const sql = prepare.mock.calls.find(([query]) =>
+    /select distinct .*from "hashtags"/i.test(query),
+  )?.[0];
+  prepare.mockRestore();
+  if (!sql) throw new Error('Missing hashtag search query');
+  const plan = db
+    .prepare<unknown[], { detail: string }>('EXPLAIN QUERY PLAN ' + sql)
+    .all(...Array.from(sql.matchAll(/\?/g), () => 1))
+    .map((row) => row.detail);
+  expect(plan).toContainEqual(
+    expect.stringMatching(/SEARCH hashtags USING .*uq_hashtags_name .*name>/),
+  );
 });

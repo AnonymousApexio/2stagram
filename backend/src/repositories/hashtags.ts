@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   media,
@@ -55,7 +55,7 @@ export function searchVisibleTags(
   prefix: string,
   limit: number,
 ) {
-  const pattern = prefix.replace(/[!%_]/g, '!$&') + '%';
+  // Only originals own media (D19). U+10FFFF sorts after all valid tag characters.
   return db
     .selectDistinct({ name: hashtags.name })
     .from(hashtags)
@@ -65,8 +65,8 @@ export function searchVisibleTags(
     .innerJoin(media, eq(media.postId, posts.id))
     .where(
       and(
-        sql`${hashtags.name} LIKE ${pattern} ESCAPE '!'`,
-        isNull(posts.sourcePostId),
+        sql`${hashtags.name} >= ${prefix}`,
+        sql`${hashtags.name} < ${prefix} || char(1114111)`,
         visibility,
       ),
     )
