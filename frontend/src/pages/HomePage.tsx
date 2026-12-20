@@ -1,13 +1,11 @@
+import { FeedPage } from './FeedPage';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { PageLayout } from '../components/ui/PageLayout';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useLogout } from '../hooks/useAuthActions';
 
-/**
- * Temporary home, replaced by the feed in wave 2. It already greets the
- * signed-in member and offers the logout of #64.
- */
+/** Member session controls and feed. */
 export function HomePage() {
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
@@ -20,7 +18,7 @@ export function HomePage() {
     });
   };
   return (
-    <PageLayout title="Accueil">
+    <PageLayout>
       {user && <p>Bonjour {user.username}.</p>}
       <div>
         <Button
@@ -32,6 +30,7 @@ export function HomePage() {
           Se déconnecter
         </Button>
       </div>
+      <FeedPage />
     </PageLayout>
   );
 }
