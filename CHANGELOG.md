@@ -11,6 +11,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Gestion des publications avec stockage SQLite, contrôle de visibilité,
   traitement des médias et création idempotente (#65).
 - Installation reproductible des outils avec versions épinglées.
+- Contrats et règles de visibilité des commentaires et réactions (#32).
 - Points d'entrée minimaux React et Express.
 - Configurations Docker, nginx, CI, qualité et documentation.
 - Vérifications de démarrage HTTP et navigateur.

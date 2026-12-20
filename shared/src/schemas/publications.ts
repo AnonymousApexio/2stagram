@@ -94,7 +94,8 @@ export const postSchema = z.strictObject({
   version: z.number().int().positive(),
   media: mediaSchema,
 });
-export const commentSchema = z.strictObject({
+/** Internal publication reader format. The comments API exposes CommentView. */
+export const storedCommentSchema = z.strictObject({
   id: memberIdSchema,
   postId: postIdSchema,
   user_id: memberIdSchema,
@@ -107,10 +108,6 @@ export const postPageSchema = z.strictObject({
   items: z.array(postSchema),
   nextCursor: z.string().nullable(),
 });
-export const commentPageSchema = z.strictObject({
-  items: z.array(commentSchema),
-  nextCursor: z.string().nullable(),
-});
 export const postDetailSchema = z.strictObject({
   post: postSchema,
 });
@@ -121,7 +118,7 @@ export const publicationErrorSchema = z.strictObject({
 });
 
 export type Post = z.infer<typeof postSchema>;
-export type PostComment = z.infer<typeof commentSchema>;
+export type PostComment = z.infer<typeof storedCommentSchema>;
 export type CreatePost = z.infer<typeof createPostSchema>;
 export type PatchPost = z.infer<typeof patchPostSchema>;
 export type PublicationVisibility = z.infer<typeof visibilitySchema>;
