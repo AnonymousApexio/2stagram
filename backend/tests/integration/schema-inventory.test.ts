@@ -371,6 +371,28 @@ const EXPECTED_TABLES = {
     indexes: ['uq_message_attachments_message_id'],
     foreignKeys: ['message_id -> messages CASCADE'],
   },
+  comment_idempotency_reservations: {
+    columns: {
+      user_id: true,
+      key: true,
+      request_hash: true,
+      comment_id: true,
+      created_at: true,
+      expires_at: true,
+    },
+    checks: [
+      'ck_comment_idempotency_reservations_key',
+      'ck_comment_idempotency_reservations_hash',
+      'ck_comment_idempotency_reservations_created_at_format',
+      'ck_comment_idempotency_reservations_expires_at_format',
+      'ck_comment_idempotency_reservations_lifetime',
+    ],
+    indexes: [
+      'idx_comment_idempotency_reservations_expires_at',
+      'idx_comment_idempotency_reservations_comment_id',
+    ],
+    foreignKeys: ['comment_id -> comments CASCADE', 'user_id -> users CASCADE'],
+  },
   idempotency_reservations: {
     columns: {
       user_id: true,

@@ -969,3 +969,48 @@ export const notifications = sqliteTable(
     requiredDate('ck_notifications_created_at_format', table.createdAt),
   ],
 );
+
+/** Completed comment requests only. The row and comment commit together (D65). */
+export const commentIdempotencyReservations = sqliteTable(
+  'comment_idempotency_reservations',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    commentId: integer('comment_id')
+      .notNull()
+      .references(() => comments.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: 'pk_comment_idempotency_reservations',
+      columns: [t.userId, t.key],
+    }),
+    check(
+      'ck_comment_idempotency_reservations_key',
+      requiredLength(t.key, 128),
+    ),
+    check(
+      'ck_comment_idempotency_reservations_hash',
+      sql`length(${t.requestHash}) = 64 AND ${t.requestHash} NOT GLOB '*[^0-9a-f]*'`,
+    ),
+    requiredDate(
+      'ck_comment_idempotency_reservations_created_at_format',
+      t.createdAt,
+    ),
+    requiredDate(
+      'ck_comment_idempotency_reservations_expires_at_format',
+      t.expiresAt,
+    ),
+    check(
+      'ck_comment_idempotency_reservations_lifetime',
+      sql`${t.expiresAt} IS strftime('%Y-%m-%dT%H:%M:%fZ', ${t.createdAt}, '+1 day')`,
+    ),
+    index('idx_comment_idempotency_reservations_expires_at').on(t.expiresAt),
+    index('idx_comment_idempotency_reservations_comment_id').on(t.commentId),
+  ],
+);

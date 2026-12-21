@@ -3,8 +3,8 @@
 **Projet** : 2stagram — SAÉ 5.02
 **Responsable** : Kleiton Kitani (Admin BDD)
 **SGBD** : SQLite via `better-sqlite3`, ORM Drizzle
-**Version** : 4.9 — 13 décembre 2026
-23 tables, 64 décisions, aucune en suspens. Le récapitulatif fonctionnel est aligné en version 2 (§0.2).
+**Version** : 4.10 — 21 décembre 2026
+24 tables, 65 décisions numérotées. Le récapitulatif fonctionnel est aligné en version 2 (§0.2).
 Reste un point ouvert, la réinitialisation du mot de passe par SMS
 (récapitulatif, « Décisions ouvertes »).
 
@@ -21,7 +21,7 @@ Reste un point ouvert, la réinitialisation du mot de passe par SMS
 > | **`[Dn]`**       | Arbitrage, **acquis**. Table complète en §0.1, dans `decisions-de-conception.md` |
 > | **`[à livrer]`** | Pas encore dans `shared/src/db/schema.ts`                                        |
 >
-> **Le SQL de toutes les contraintes est en §10**, à la fin de ce fichier.
+> Le §10 récapitule les contraintes et les requêtes de référence.
 
 Un fichier sur deux — la carte est dans [`Readme.md`](Readme.md).
 
@@ -31,20 +31,20 @@ Un fichier sur deux — la carte est dans [`Readme.md`](Readme.md).
 
 ## 1. Vue d'ensemble
 
-23 tables réparties en dix domaines.
+24 tables réparties en dix domaines.
 
-| Domaine          | Tables                                                                     |
-| ---------------- | -------------------------------------------------------------------------- |
-| Authentification | `sessions`, `password_reset_tokens`                                        |
-| Utilisateurs     | `users`, `user_sanctions`, `blocks`                                        |
-| Publications     | `posts`, `media`, `saved_posts`                                            |
-| Idempotence      | `idempotency_reservations`, `media_staging`                                |
-| Interactions     | `comments`, `post_reactions`, `comment_reactions`                          |
-| Hashtags         | `hashtags`, `post_hashtags`, `hashtag_trends`                              |
-| Relations        | `friendships`                                                              |
-| Messagerie       | `conversations`, `conversation_members`, `messages`, `message_attachments` |
-| Modération       | `reports`                                                                  |
-| Notifications    | `notifications`                                                            |
+| Domaine          | Tables                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| Authentification | `sessions`, `password_reset_tokens`                                             |
+| Utilisateurs     | `users`, `user_sanctions`, `blocks`                                             |
+| Publications     | `posts`, `media`, `saved_posts`                                                 |
+| Idempotence      | `idempotency_reservations`, `comment_idempotency_reservations`, `media_staging` |
+| Interactions     | `comments`, `post_reactions`, `comment_reactions`                               |
+| Hashtags         | `hashtags`, `post_hashtags`, `hashtag_trends`                                   |
+| Relations        | `friendships`                                                                   |
+| Messagerie       | `conversations`, `conversation_members`, `messages`, `message_attachments`      |
+| Modération       | `reports`                                                                       |
+| Notifications    | `notifications`                                                                 |
 
 Le schéma est défini dans `shared/src/db/schema.ts` (Drizzle). **C'est le seul
 fichier à modifier.**
@@ -133,7 +133,7 @@ fichier à modifier.**
 
 > **Sans elles, la base accepte `role = 'superadmin'`** sans un mot.
 
-**Famille 2 — formats et longueurs.** Les 35 `CHECK` de date (§10.2), et
+**Famille 2 — formats et longueurs.** Les 37 `CHECK` de date (§10.2), et
 **toute colonne `TEXT` libre porte une borne** (D61, §10.1).
 
 **Famille 3 — cohérence entre colonnes**, nommée par sujet (§10.3).
@@ -142,18 +142,18 @@ fichier à modifier.**
 > motif **libre** — mais borné par D61 — et `reports.target_snapshot` contient
 > du **JSON applicatif**, dont SQLite ne sait rien valider.
 
-### 2.5 Clés primaires — **[D6]** **[D63]**
+### 2.5 Clés primaires — **[D6]** **[D63]** **[D65]**
 
 **Une clé primaire simple est privilégiée lorsque l'identité de la ligne doit
 pouvoir être référencée indépendamment de ses autres attributs. Une clé
 composite est retenue lorsque la ligne n'a pas d'existence propre hors de la
 relation qu'elle exprime, et qu'aucune table ne la référence.**
 
-| Forme        | Nombre | Tables                                                                                                                                                                       |
-| ------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id INTEGER` | 13     | Cas général                                                                                                                                                                  |
-| `sid TEXT`   | 1      | `sessions`                                                                                                                                                                   |
-| Composite    | 9      | `post_hashtags`, `blocks`, `saved_posts`, `conversation_members`, `hashtag_trends`, `idempotency_reservations`, `friendships`, **`post_reactions`**, **`comment_reactions`** |
+| Forme        | Nombre | Tables                                                                                                                                                                                                           |
+| ------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id INTEGER` | 13     | Cas général                                                                                                                                                                                                      |
+| `sid TEXT`   | 1      | `sessions`                                                                                                                                                                                                       |
+| Composite    | 10     | `post_hashtags`, `blocks`, `saved_posts`, `conversation_members`, `hashtag_trends`, `idempotency_reservations`, `comment_idempotency_reservations`, `friendships`, **`post_reactions`**, **`comment_reactions`** |
 
 > **[D63] Les réactions passent en clé composite.** La v2.9 leur gardait un
 > `id` en invoquant qu'« une notification pourrait les référencer ». Deux
@@ -283,7 +283,7 @@ sont égales :
 2026-09-11T14:30:00Z       ← pourtant antérieur
 ```
 
-**Toute colonne `_at` porte un `CHECK` de forme** — 35 colonnes, §10.2. Le
+**Toute colonne `_at` porte un `CHECK` de forme** — 37 colonnes, §10.2. Le
 point est **littéral** en `GLOB`, donc `…00X500Z` est bien refusé.
 
 > **La forme, jamais les valeurs.** `2026-13-45T99:99:99.999Z` passe le
@@ -306,8 +306,8 @@ point est **littéral** en `GLOB`, donc `…00X500Z` est bien refusé.
 
 ### 3.9 Index sur les clés étrangères
 
-Trois suppressions réelles périodiques subsistent : signalements traités
-(D35), notifications lues (D41), réservations expirées (D23). **C'est pour
+Trois familles de purges périodiques subsistent : signalements traités
+(D35), notifications lues (D41), réservations expirées (D23 et D65). **C'est pour
 elles que l'audit `ON DELETE` doit couvrir toutes les FK** (D62).
 
 ---
@@ -908,10 +908,10 @@ base.
 > calculer, et une mention `@pseudo` préremplie dans le corps indique à qui la
 > réponse s'adresse — c'est du texte, pas une colonne.
 >
-> | Contrôle                                  | Nature                                 | Sinon   |
-> | ----------------------------------------- | -------------------------------------- | ------- |
-> | Le parent désigne une réponse             | **Normalisation** : on prend sa racine | —       |
-> | Le parent appartient à un autre `post_id` | **Refus**                              | **422** |
+> | Contrôle                                          | Nature                                 | Sinon   |
+> | ------------------------------------------------- | -------------------------------------- | ------- |
+> | Le parent désigne une réponse                     | **Normalisation** : on prend sa racine | —       |
+> | Le parent visible appartient à un autre `post_id` | **Refus**                              | **422** |
 >
 > Le second reste un refus et non une correction : greffer une réponse sur le
 > commentaire d'une autre publication révèle l'existence d'un commentaire sur
@@ -962,6 +962,53 @@ particulier pas l'auteur de la publication.
 
 **Purge** : une réservation **vivante n'est jamais purgée**, même expirée
 (§10.6).
+
+#### `comment_idempotency_reservations` — **[D65]**
+
+Cette table couvre les commentaires racines et les réponses. Elle ne contient
+ni fichier, ni `post_id`, ni `heartbeat_at`. La réservation de publication
+(D23) reste indépendante, même si le membre utilise la même clé.
+
+| Colonne        | Type               | Rôle                                                                 |
+| -------------- | ------------------ | -------------------------------------------------------------------- |
+| `user_id`      | `INTEGER` PK FK NN | Membre authentifié, référence `users.id`                             |
+| `key`          | `TEXT` PK NN       | En-tête `Idempotency-Key`, de 1 à 128 caractères                     |
+| `request_hash` | `TEXT` NN          | SHA-256 de la demande validée, 64 caractères hexadécimaux minuscules |
+| `comment_id`   | `INTEGER` FK NN    | Commentaire créé, référence `comments.id`                            |
+| `created_at`   | `TEXT` NN          | Instant initial UTC avec millisecondes                               |
+| `expires_at`   | `TEXT` NN          | Exactement 24 h après `created_at`, en UTC                           |
+
+**Création et rejeu.** Le serveur conserve la casse de la clé. Dans une
+seule transaction SQLite avec verrou d’écriture, vérifier les droits sur la
+publication et le parent éventuel.
+Un parent masqué entraîne un 404. Un parent visible sur un autre post
+entraîne un 422. L’empreinte porte sur la sérialisation JSON du triplet
+`[postId, content, parentId ?? null]`, avec le texte validé et le parent
+demandé. D42 détermine la racine à enregistrer dans `comments`.
+
+- Pour une clé absente ou expirée, insérer le commentaire et enregistrer
+  sa réservation dans la même transaction (201). Un échec annule les deux
+  écritures. Deux demandes concurrentes du même membre avec la même clé
+  ne doivent pas créer deux commentaires.
+- Tant que `expires_at` est strictement supérieur à l’instant de référence,
+  une empreinte identique renvoie le commentaire existant (200) après
+  contrôle des droits actuels, sans prolonger le délai. Si le commentaire
+  a été supprimé ou est inaccessible, répondre 404 sans le recréer.
+- Une empreinte différente pour la même paire active donne
+  **409 `IDEMPOTENCY_CONFLICT`**. Deux clés distinctes peuvent créer deux
+  commentaires de texte identique. Un autre membre a son propre espace de clés.
+
+Sur une ancienne base sans la table D65, une création valide et autorisée
+renvoie **503 `COMMENTS_UNAVAILABLE`** sans insertion. Le serveur ne se
+rabat pas sur les réservations de publication.
+
+**Nettoyage commun.** Le nettoyage périodique existant purge les deux tables
+dans une même transaction. Pour D65, toute ligne dont `expires_at` est
+antérieur à l’instant de purge est supprimable. À l’instant exact de
+l’échéance, la clé est déjà réutilisable même si sa ligne n’a pas encore
+été purgée. La purge ne supprime pas le commentaire. Pour D23, une ligne
+expirée ne peut être purgée que si la publication est déjà créée ou si
+le dernier heartbeat remonte à plus de 30 secondes (§10.6).
 
 #### `media_staging` — **[D22]** **[D44]**
 
@@ -1391,7 +1438,7 @@ l'intention et conditionnent les équivalences strictes (§3.8).
 > **[D62] L'audit couvre désormais toutes les FK, pas seulement celles vers
 > `users`.** La v2.9 en inventoriait 26 et laissait une vingtaine d'autres
 > hériter du `NO ACTION` par défaut **par omission**. C'est sans effet
-> aujourd'hui, mais §5.4 liste **trois purges bien réelles**, et c'est l'une
+> aujourd'hui, mais §5.4 liste **trois familles de purges**, et c'est l'une
 > d'elles qui a rendu D40 nécessaire : la même vérification devait être passée
 > partout.
 
@@ -1403,22 +1450,27 @@ l'intention et conditionnent les équivalences strictes (§3.8).
 
 **Vers `users` — `SET NULL`** : `notifications.actor_id`.
 
-**Vers `users` — `CASCADE`, quinze colonnes** : `password_reset_tokens`,
+**Vers `users` — `CASCADE`, seize colonnes** : `password_reset_tokens`,
 `posts.user_id`, `comments.user_id`, les deux tables de réactions,
 `saved_posts`, les deux colonnes de `blocks`, les trois de `friendships`,
 `conversation_members.user_id`, `messages.author_id`,
-`notifications.recipient_id`, `idempotency_reservations.user_id`.
+`notifications.recipient_id`, `idempotency_reservations.user_id` et
+`comment_idempotency_reservations.user_id`.
 
-**Hors `users` — nouveau :**
+**Références hors `users`**
 
-| Clause          | Colonnes                                                                                                                                                                                                                                                                                          | Motif                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `CASCADE`       | `media.post_id`, `saved_posts.post_id`, `post_hashtags.post_id` et `.hashtag_id`, `hashtag_trends.hashtag_id`, `comments.post_id`, `post_reactions.post_id`, `comment_reactions.comment_id`, `message_attachments.message_id`, `messages.conversation_id`, `conversation_members.conversation_id` | Données sans existence hors de leur porteur                                                            |
-| `SET NULL`      | `notifications.post_id`, `_comment_id`, `_message_id`, `_report_id`, `_sanction_id`                                                                                                                                                                                                               | Cohérent avec D40 et « au plus une cible » : la notification survit, affiche « contenu indisponible »  |
-| **`NO ACTION`** | `posts.source_post_id`, `posts.root_post_id`                                                                                                                                                                                                                                                      | **Un repartage survit à la suppression de sa source** : c'est le principe même de §5.1                 |
-| **`NO ACTION`** | `comments.parent_comment_id`                                                                                                                                                                                                                                                                      | Les réponses survivent au parent (D30-a)                                                               |
-| **`NO ACTION`** | `reports.post_id`, `_comment_id`                                                                                                                                                                                                                                                                  | Vidées **explicitement** par D31, jamais en cascade                                                    |
-| **`NO ACTION`** | `idempotency_reservations.post_id`                                                                                                                                                                                                                                                                | La reprise idempotente exige un **404 rendu par test applicatif** (§4.10), pas une cible qui s'évapore |
+| Clause          | Colonnes                                                                                                                                                                                                                                                                                                                                         | Motif                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `CASCADE`       | `media.post_id`, `saved_posts.post_id`, `post_hashtags.post_id` et `.hashtag_id`, `hashtag_trends.hashtag_id`, `comments.post_id`, `post_reactions.post_id`, `comment_reactions.comment_id`, `comment_idempotency_reservations.comment_id`, `message_attachments.message_id`, `messages.conversation_id`, `conversation_members.conversation_id` | Données sans existence hors de leur porteur                                                            |
+| `SET NULL`      | `notifications.post_id`, `_comment_id`, `_message_id`, `_report_id`, `_sanction_id`                                                                                                                                                                                                                                                              | Cohérent avec D40 et « au plus une cible » : la notification survit, affiche « contenu indisponible »  |
+| **`NO ACTION`** | `posts.source_post_id`, `posts.root_post_id`                                                                                                                                                                                                                                                                                                     | **Un repartage survit à la suppression de sa source** : c'est le principe même de §5.1                 |
+| **`NO ACTION`** | `comments.parent_comment_id`                                                                                                                                                                                                                                                                                                                     | Les réponses survivent au parent (D30-a)                                                               |
+| **`NO ACTION`** | `reports.post_id`, `_comment_id`                                                                                                                                                                                                                                                                                                                 | Vidées **explicitement** par D31, jamais en cascade                                                    |
+| **`NO ACTION`** | `idempotency_reservations.post_id`                                                                                                                                                                                                                                                                                                               | La reprise idempotente exige un **404 rendu par test applicatif** (§4.10), pas une cible qui s'évapore |
+
+Les 24 tables totalisent 50 clés étrangères. Les deux FK de D65 sont en `ON DELETE CASCADE`. Seule une suppression
+physique du membre ou du commentaire entraîne celle de sa réservation.
+L’anonymisation et la suppression logique ne déclenchent pas ces cascades.
 
 ### 5.3 Ce que ça coûte
 
@@ -1438,17 +1490,18 @@ l'intention et conditionnent les équivalences strictes (§3.8).
 **Aucun `ON DELETE CASCADE` ne se déclenche jamais dans le fonctionnement
 normal.** Tout ce tableau décrit des `DELETE` **explicites**.
 
-| Table                                            | Supprimée par le code lors de                             |
-| ------------------------------------------------ | --------------------------------------------------------- |
-| `post_reactions`, `comment_reactions`            | Suppression du contenu, anonymisation                     |
-| `post_hashtags`                                  | Suppression de la publication, re-synchronisation         |
-| `saved_posts`                                    | Suppression de la publication, anonymisation              |
-| `media`, `message_attachments`                   | Suppression du contenu porteur                            |
-| `friendships`, `blocks`, `password_reset_tokens` | Anonymisation                                             |
-| `sessions`                                       | Aucune FK — purge **synchrone dans la transaction** (D64) |
-| `idempotency_reservations`                       | **Purge réelle** : expirée **et** sans heartbeat récent   |
-| `reports`                                        | **Purge réelle** : traités de plus de 12 mois             |
-| `notifications`                                  | **Purge réelle** : lues de plus de 6 mois                 |
+| Table                                            | Supprimée par le code lors de                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| `post_reactions`, `comment_reactions`            | Suppression du contenu, anonymisation                                 |
+| `post_hashtags`                                  | Suppression de la publication, re-synchronisation                     |
+| `saved_posts`                                    | Suppression de la publication, anonymisation                          |
+| `media`, `message_attachments`                   | Suppression du contenu porteur                                        |
+| `friendships`, `blocks`, `password_reset_tokens` | Anonymisation                                                         |
+| `sessions`                                       | Aucune FK — purge **synchrone dans la transaction** (D64)             |
+| `idempotency_reservations`                       | Expiration dépassée et (post créé ou heartbeat de plus de 30 s) (D23) |
+| `comment_idempotency_reservations`               | Expirée, sans contrôle de heartbeat (D65)                             |
+| `reports`                                        | **Purge réelle** : traités de plus de 12 mois                         |
+| `notifications`                                  | **Purge réelle** : lues de plus de 6 mois                             |
 
 ---
 
@@ -1618,6 +1671,7 @@ directement**, à chaque niveau, à chaque requête.
 | Trier les identifiants avant d'insérer une amitié                                                                                                           | Le `CHECK` refuse, il ne corrige pas                                                                              |
 | Ne vider les commentaires que sur suppression par la modération **[D34]**                                                                                   | §5.1                                                                                                              |
 | Renseigner `deleted_by_id` à chaque suppression **[D32]**                                                                                                   | `NULL` signifiait deux choses                                                                                     |
+| Insérer le commentaire et sa réservation ensemble **[D65]**                                                                                                 | Rejeu unique par membre et clé pendant 24 h                                                                       |
 | Heartbeat conditionnel, arrêté avant l'écriture finale **[D23]**                                                                                            | Sinon la requête se déposséde elle-même                                                                           |
 | Ne pas purger une réservation au heartbeat récent **[D23]**                                                                                                 | Elle est en cours                                                                                                 |
 | Ouvrir la transaction de création après le traitement du fichier                                                                                            | Un traitement long bloque tout                                                                                    |
@@ -1720,7 +1774,11 @@ CHECK (post_count >= 0)                                                  -- hash
 CHECK (size_bytes BETWEEN 1 AND 26214400)                                -- 25 Mio [D28]
 ```
 
-### 10.2 Format des dates — 35 colonnes
+Pour D65, `ck_comment_idempotency_reservations_key` impose 1 à 128 caractères.
+`ck_comment_idempotency_reservations_hash` impose exactement 64 caractères
+parmi `0–9` et `a–f`.
+
+### 10.2 Format des dates — 37 colonnes
 
 ```sql
 -- obligatoire
@@ -1742,6 +1800,7 @@ CHECK (<col> IS NULL OR <col> GLOB '…même motif…')
 | `saved_posts`                         | `saved_at`                                   |
 | `comments`                            | `created_at`, `updated_at`_, `deleted_at`_   |
 | `idempotency_reservations`            | `created_at`, `heartbeat_at`, `expires_at`   |
+| `comment_idempotency_reservations`    | `created_at`, `expires_at`                   |
 | `media_staging`                       | `created_at`                                 |
 | `post_reactions`, `comment_reactions` | `created_at` (×2)                            |
 | `hashtags`                            | `created_at`                                 |
@@ -1756,6 +1815,11 @@ CHECK (<col> IS NULL OR <col> GLOB '…même motif…')
 
 _Les colonnes marquées prennent la seconde forme._ **Le `CHECK` valide la
 forme, pas la validité de la date** (§3.7).
+
+Pour D65, les contrôles `ck_comment_idempotency_reservations_created_at_format`
+et `ck_comment_idempotency_reservations_expires_at_format` imposent le format
+UTC ci-dessus. `ck_comment_idempotency_reservations_lifetime` impose une
+échéance à 24 h exactement, millisecondes comprises.
 
 ### 10.3 Cohérence entre colonnes
 
@@ -1835,7 +1899,15 @@ CREATE UNIQUE INDEX uq_reports_reporter_id_post_id
 --       et PRIMARY KEY (user_id, comment_id) portent l'unicité
 ```
 
+**[D65]** La clé primaire `pk_comment_idempotency_reservations` porte sur
+`(user_id, key)` dans cet ordre. Elle suffit à la recherche de rejeu.
+
 ### 10.5 Index de lecture
+
+Deux index non uniques complètent la clé primaire de D65.
+
+- `idx_comment_idempotency_reservations_expires_at` sur `expires_at` pour la purge.
+- `idx_comment_idempotency_reservations_comment_id` sur `comment_id` pour la référence au commentaire.
 
 ```sql
 CREATE INDEX idx_posts_published_at_id
@@ -1863,6 +1935,9 @@ CREATE INDEX idx_sessions_user_id
 ```
 
 ### 10.6 Requêtes de référence
+
+Le bloc d’idempotence D23 ci-dessous concerne les publications. Pour les
+commentaires, appliquer le cycle D65 du §4.10 dans le même nettoyage.
 
 ```sql
 -- état du compte, à chaque requête authentifiée  [D13] [D14]

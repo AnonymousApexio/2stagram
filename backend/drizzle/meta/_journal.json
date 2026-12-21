@@ -29,6 +29,13 @@
       "when": 1797275466852,
       "tag": "20261214191106_ajout_tables_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797864055115,
+      "tag": "20261221144055_ajout_reservations_commentaires",
+      "breakpoints": true
     }
   ]
 }
