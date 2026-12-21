@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   infiniteQueryOptions,
   useInfiniteQuery,
@@ -15,7 +15,14 @@ import { listPosts } from '../services/post-service';
 const feedOptions = infiniteQueryOptions({
   queryKey: ['posts', 'feed'],
   initialPageParam: null as string | null,
-  queryFn: ({ pageParam }) => listPosts(pageParam),
+  // Access to a post may have changed during a previous visit.
+  // Drop inactive pages and discard any unfinished read when leaving the feed.
+  gcTime: 0,
+  queryFn: async ({ pageParam, signal }) => {
+    const page = await listPosts(pageParam);
+    signal.throwIfAborted();
+    return page;
+  },
   getNextPageParam: (page) => page.nextCursor,
   retry: false,
 });
@@ -23,11 +30,20 @@ const feedOptions = infiniteQueryOptions({
 /** Shows the current member's feed, preserving loaded pages on retry. */
 export function FeedPage() {
   const client = useQueryClient();
+  // A failed refetch counts as fetched, even if its data predates this visit.
+  const [initialUpdates] = useState(
+    () => client.getQueryState(feedOptions.queryKey)?.dataUpdateCount ?? 0,
+  );
   const feed = useInfiniteQuery(feedOptions);
+  const current =
+    feed.isFetchedAfterMount &&
+    (client.getQueryState(feedOptions.queryKey)?.dataUpdateCount ?? 0) >
+      initialUpdates;
   const end = useRef<HTMLDivElement>(null);
   const { fetchNextPage } = feed;
   const cursor = feed.data?.pages.at(-1)?.nextCursor;
-  const canLoad = feed.hasNextPage && !feed.isFetching && !feed.isError;
+  const canLoad =
+    current && feed.hasNextPage && !feed.isFetching && !feed.isError;
   useEffect(() => {
     if (!canLoad || !end.current || typeof IntersectionObserver === 'undefined')
       return;
@@ -43,8 +59,9 @@ export function FeedPage() {
       observer.disconnect();
     };
   }, [canLoad, cursor, fetchNextPage]);
+  const pages = current ? feed.data?.pages : undefined;
   const posts = new Map(
-    (feed.data?.pages ?? []).flatMap((page) =>
+    (pages ?? []).flatMap((page) =>
       page.items.map((post) => [post.id, post] as const),
     ),
   );
@@ -66,11 +83,11 @@ export function FeedPage() {
           Actualiser
         </Button>
       </header>
-      {feed.isPending && <LoadingState />}
+      {!current && !feed.isError && <LoadingState />}
       {feed.isError && !feed.isFetchNextPageError && (
         <ErrorState message="Impossible de charger le fil." onRetry={refresh} />
       )}
-      {feed.isSuccess && posts.size === 0 && (
+      {current && feed.isSuccess && posts.size === 0 && (
         <EmptyState message="Aucune publication pour le moment." />
       )}
       {Array.from(posts.values(), (post) => (
@@ -79,6 +96,7 @@ export function FeedPage() {
       {feed.isFetchNextPageError ? (
         <ErrorState message="Impossible de charger la suite." onRetry={more} />
       ) : (
+        current &&
         feed.hasNextPage && (
           <div ref={end}>
             <Button

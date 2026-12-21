@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import type { Post } from '@2stagram/shared';
 import { renderApp as mount, ACCOUNT, jsonResponse } from './auth-test-utils';
@@ -151,3 +157,34 @@ it('should_retry_when_initial_feed_fails', async () => {
     'VIDEO',
   );
 });
+
+it.each([200, 503])(
+  'should_hide_previous_posts_when_returning_before_status_%i',
+  async (status) => {
+    reply({ items: [post], nextCursor: null });
+    const router = mount('/');
+    await screen.findByText('Bonsoir');
+    await act(async () => {
+      await router.navigate('/inscription');
+    });
+    expect(screen.queryByText('Bonsoir')).toBeNull();
+    let finish!: (response: Response) => void;
+    api.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Bonsoir')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
+    finish(jsonResponse(status, status === 200 ? empty : {}));
+    await screen.findByText(
+      status === 200 ? /Aucune publication/ : /Impossible de charger le fil/,
+    );
+    expect(screen.queryByText('Bonsoir')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
+  },
+);
