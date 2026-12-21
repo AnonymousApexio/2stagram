@@ -23,4 +23,6 @@ NODE_ENV=development dans le fichier .env (voir .env.example). Il écrit
 aussi ses images WebP dans MEDIA_PATH (media par défaut), sous les noms
 attendus par le stockage des publications. Les images sont écrites avant
 la base : si l'écriture échoue, la base reste vide et le seed se relance
-tel quel.
+après correction du chemin. Les fichiers identiques sont réutilisés.
+Si un nom est déjà occupé par un contenu différent, le seed s’arrête sans
+écraser ce fichier. Vérifier MEDIA_PATH avant de relancer.
