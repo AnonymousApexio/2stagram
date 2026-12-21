@@ -5,7 +5,6 @@ import { RouterProvider } from 'react-router';
 import './styles/variables.css';
 import './styles/reset.css';
 import { LOGIN_PATH } from './components/RequireAuth';
-import { CURRENT_USER_KEY } from './hooks/useCurrentUser';
 import { createAppRouter } from './router';
 import { setUnauthorizedHandler } from './services/api-client';
 
@@ -15,10 +14,10 @@ if (!ROOT_ELEMENT) throw new Error('Point de montage React introuvable.');
 const queryClient = new QueryClient();
 const router = createAppRouter();
 
-// An expired session on any request clears the cached account and goes back
+// An expired session on any request clears private data and goes back
 // to the login page.
 setUnauthorizedHandler(() => {
-  queryClient.removeQueries({ queryKey: CURRENT_USER_KEY });
+  queryClient.clear();
   void router.navigate(LOGIN_PATH, { replace: true });
 });
 
