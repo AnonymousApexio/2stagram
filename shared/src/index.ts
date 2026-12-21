@@ -6,6 +6,7 @@
  */
 
 export * from './schemas/auth.js';
+export * from './schemas/comments.js';
 export * from './schemas/publications.js';
 export {
   hashtagNameSchema,
