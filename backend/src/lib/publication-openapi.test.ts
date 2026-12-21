@@ -28,6 +28,7 @@ describe('Publication API documentation', () => {
   it('should_describe_approved_routes_when_openapi_is_generated', () => {
     const document = createPublicationOpenApi();
     expect(Object.keys(document.paths ?? {}).sort()).toEqual([
+      '/api/v1/hashtags/search',
       '/api/v1/posts',
       '/api/v1/posts/{postId}',
       '/api/v1/posts/{postId}/media',

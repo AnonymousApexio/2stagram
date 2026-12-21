@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Recherche et synchronisation des hashtags des publications (#33, #24).
 - Gestion des publications avec stockage SQLite, contrôle de visibilité,
   traitement des médias et création idempotente (#65).
 - Installation reproductible des outils avec versions épinglées.

@@ -199,6 +199,11 @@ export function createApp(options: AppOptions = {}): Express {
       startCleanup: options.startPublicationCleanup,
     });
   app.use(
+    '/api/v1/hashtags',
+    createPublicationHttpLogger(options.logDestination),
+    createPublicationRouter(publications, 'hashtags'),
+  );
+  app.use(
     '/api/v1/posts',
     createPublicationHttpLogger(options.logDestination),
     createPublicationRouter(publications),
