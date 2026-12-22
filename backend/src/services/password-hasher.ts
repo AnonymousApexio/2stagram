@@ -1,16 +1,16 @@
 /**
- * @fileoverview Hacheur de mots de passe Argon2id.
+ * @fileoverview Argon2id password hasher.
  *
- * Politique (OWASP) : Argon2id, 19 456 Kio de mémoire, 2 itérations,
- * parallélisme 1. Seul le hash au format PHC est exposé : le sel et les
- * paramètres y sont inclus. Aucune normalisation ni troncature du mot de passe.
+ * OWASP policy: Argon2id, 19,456 KiB memory, 2 iterations, parallelism 1.
+ * Only the PHC-formatted hash is exposed (salt and parameters are embedded).
+ * Passwords are never normalized or truncated.
  */
 
 import { randomBytes } from 'node:crypto';
 
 import argon2 from 'argon2';
 
-/** Paramètres de la politique de hachage. */
+/** Password hashing policy parameters. */
 const POLICY = {
   type: argon2.argon2id,
   memoryCost: 19_456,
@@ -18,27 +18,27 @@ const POLICY = {
   parallelism: 1,
 } as const;
 
-/** Préfixe PHC d'un hash Argon2id. */
+/** PHC prefix of an Argon2id hash. */
 const ARGON2ID_PREFIX = '$argon2id$';
 
-/** Opérations de hachage utilisées par le service d'authentification. */
+/** Hashing operations used by the authentication service. */
 export interface PasswordHasher {
-  /** Hache un mot de passe et renvoie le hash au format PHC. */
+  /** Hashes a password and returns the PHC-formatted digest. */
   hash(password: string): Promise<string>;
-  /** Renvoie `true` si le mot de passe correspond ; `false` si le hash est invalide. */
+  /** Returns `true` when the password matches; `false` for invalid hashes. */
   verify(hash: string, password: string): Promise<boolean>;
-  /** Renvoie `true` si le hash ne suit pas la politique actuelle. */
+  /** Returns `true` when the hash no longer matches the active policy. */
   needsRehash(hash: string): boolean;
   /**
-   * Hash factice valide, calculé une seule fois. Vérifié pour un compte
-   * inconnu afin que le temps de réponse ne révèle pas son absence.
+   * Valid dummy hash computed once and verified for unknown accounts so
+   * response timing does not reveal account existence.
    */
   getDummyHash(): Promise<string>;
 }
 
 /**
- * Crée un hacheur Argon2id.
- * @returns Un hacheur indépendant de toute base de données.
+ * Creates an Argon2id password hasher.
+ * @returns A database-independent password hasher.
  */
 export function createPasswordHasher(): PasswordHasher {
   let dummyHash: Promise<string> | undefined;
@@ -52,7 +52,7 @@ export function createPasswordHasher(): PasswordHasher {
       try {
         return await argon2.verify(hash, password);
       } catch {
-        // Hash vide ou mal formé : refus, jamais d'exception vers l'appelant.
+        // Empty or malformed hash: reject without throwing to the caller.
         return false;
       }
     },

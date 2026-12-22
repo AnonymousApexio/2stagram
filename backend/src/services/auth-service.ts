@@ -1,6 +1,6 @@
 /**
- * @fileoverview Logique métier de l'authentification : inscription, connexion,
- * résolution d'identifiant unique (D12), re-hachage transparent et contrôle des bans.
+ * @fileoverview Authentication domain logic: registration, login, single
+ * identifier lookup (D12), transparent rehashing and active ban checks.
  */
 
 import {
@@ -16,12 +16,12 @@ import type {
 } from '../repositories/user-repository.ts';
 import type { PasswordHasher } from './password-hasher.ts';
 
-/** Code d'erreur métier levé par {@link AuthService}. */
+/** Domain error code thrown by {@link AuthService}. */
 export type AuthServiceErrorCode =
   'IDENTITY_UNAVAILABLE' | 'AUTHENTICATION_FAILED';
 
 /**
- * Erreur métier structurée traduite ensuite en réponse HTTP par le contrôleur.
+ * Structured domain error translated to an HTTP response by the controller.
  */
 export class AuthServiceError extends Error {
   readonly code: AuthServiceErrorCode;
@@ -33,7 +33,7 @@ export class AuthServiceError extends Error {
   }
 }
 
-/** Opérations métier d'authentification. */
+/** Authentication domain operations. */
 export interface AuthService {
   register(input: RegisterBody): Promise<PublicUser>;
   login(input: LoginBody): Promise<PublicUser>;
@@ -77,7 +77,7 @@ function resolveUserByIdentifier(
 }
 
 /**
- * Crée le service d'authentification.
+ * Creates the authentication service.
  */
 export function createAuthService(
   repository: UserRepository,

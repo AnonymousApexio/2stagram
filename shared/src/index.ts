@@ -1,8 +1,8 @@
 /**
- * Workspace partagé entre le backend et le frontend.
+ * Shared workspace between backend and frontend.
  *
- * Contient les schémas Zod et les types qui en dérivent avec z.infer.
- * Seul workspace compilé du projet : `npm run build:shared`.
+ * Exposes Zod schemas and types derived via `z.infer`.
+ * Only compiled workspace of the project: `npm run build:shared`.
  */
 
 export * from './schemas/auth.js';

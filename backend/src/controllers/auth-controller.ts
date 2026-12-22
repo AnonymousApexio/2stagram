@@ -1,6 +1,6 @@
 /**
- * @fileoverview Contrôleur HTTP de l'authentification : validation Zod,
- * gestion des sessions et traduction des erreurs au format `{ code, message, details }`.
+ * @fileoverview HTTP controller for authentication: Zod validation,
+ * session management and error mapping to `{ code, message, details }`.
  */
 
 import {
@@ -104,7 +104,7 @@ export function destroySession(
   });
 }
 
-/** Handlers Express des routes `/api/v1/auth`. */
+/** Express handlers for `/api/v1/auth` routes. */
 export interface AuthController {
   register: RequestHandler;
   login: RequestHandler;
@@ -113,7 +113,7 @@ export interface AuthController {
 }
 
 /**
- * Crée le contrôleur d'authentification.
+ * Creates the authentication controller.
  */
 export function createAuthController(authService: AuthService): AuthController {
   return {
