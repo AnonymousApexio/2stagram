@@ -13,11 +13,14 @@ services:
       PORT: 3000
       DATABASE_PATH: /app/db/2stagram.db
       MEDIA_PATH: /app/media
+      BACKUP_DIR: /app/backups
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
       MAX_UPLOAD_SIZE_MB: 25
       SESSION_SECRET: ${SESSION_SECRET:?Exécuter npm run setup pour créer .env}
     volumes:
       - db:/app/db
       - media:/app/media
+      - backups:/app/backups
     healthcheck:
       test:
         [
@@ -55,3 +58,4 @@ services:
 volumes:
   db:
   media:
+  backups:

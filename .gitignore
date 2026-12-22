@@ -26,6 +26,7 @@ docs/api/generated/
 # volumes Docker (jamais versionnés)
 /db/
 /media/
+/backups/
 /data/
 /uploads/
 *.db

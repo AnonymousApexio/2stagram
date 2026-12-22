@@ -34,7 +34,8 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=build --chown=node:node /app/backend ./backend
 COPY --from=build --chown=node:node /app/shared/package.json ./shared/package.json
 COPY --from=build --chown=node:node /app/shared/dist ./shared/dist
-RUN mkdir -p /app/db /app/media && chown node:node /app/db /app/media
+COPY --from=build --chown=node:node /app/scripts/db-backup.ts /app/scripts/db-restore.ts ./scripts/
+RUN mkdir -p /app/db /app/media /app/backups && chown node:node /app/db /app/media /app/backups
 USER node
 EXPOSE 3000
 CMD ["node", "backend/src/server.ts"]

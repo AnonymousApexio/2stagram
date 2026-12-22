@@ -13,6 +13,7 @@ export default [
       '.nyc_output/**',
       'db/**',
       'media/**',
+      'backups/**',
       'data/**',
       'uploads/**',
       'docs/api/generated/**',

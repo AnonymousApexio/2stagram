@@ -66,10 +66,13 @@ scripts/boite-demo.mjs <adresse>`).
 
 Le mode séparé reste disponible avec `npm run setup`, éventuellement
 `npm run db:seed` pour préremplir les dix comptes fictifs, puis `npm run dev`.
-Ouvrir http://127.0.0.1:5173 (le backend écoute sur 3000). Le mode Compose
-s’utilise avec `npm run docker:up` et `npm run docker:down` sur le port 8080 ;
-il tourne en `NODE_ENV=production` sur une base vierge (inscription directe ou
-exécution de `npm run test:e2e`). Les données sont distinctes selon le mode.
+Ouvrir http://127.0.0.1:5173 (le backend écoute sur 3000). Les sauvegardes SQLite
+(§6.4, fichier cohérent via `db.backup()`, rétention 7 copies par défaut) se
+lancent avec `npm run db:backup` et `npm run db:restore -- <fichier.db | --latest>`.
+Le mode Compose s’utilise avec `npm run docker:up` et `npm run docker:down` sur
+le port 8080 (avec volume séparé `backups`) ; il tourne en `NODE_ENV=production`
+sur une base vierge (inscription directe ou exécution de `npm run test:e2e`).
+Les données sont distinctes selon le mode.
 
 ## Vérifier la base
 
