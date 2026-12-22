@@ -77,7 +77,7 @@ const WEAK_SECRETS = new Set(['changeme', '2stagram-development-only']);
 function sessionSettings(options: AppOptions) {
   const production = process.env.NODE_ENV === 'production';
   const port = process.env.LOCAL_WEB_PORT;
-  const rawTrustProxy = process.env.TRUST_PROXY;
+  const rawTrustProxy = process.env.TRUST_PROXY?.trim() || undefined;
   const origin = options.allowedOrigin ?? process.env.CORS_ORIGIN;
   const sessionSecret = options.sessionSecret ?? process.env.SESSION_SECRET;
   if (
@@ -86,7 +86,7 @@ function sessionSettings(options: AppOptions) {
       sessionSecret.length < 24 ||
       WEAK_SECRETS.has(sessionSecret))
   )
-    throw new Error('SESSION_SECRET is required');
+    throw new Error('SESSION_SECRET is required (24 characters minimum)');
   if (
     port &&
     (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)

@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { it, expect, vi } from 'vitest';
+import { ApiError } from './api-client';
 import { startUpdates } from './live-updates';
 const { open } = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('socket.io-client', () => ({ io: open }));
@@ -67,4 +68,52 @@ it('should_reconnect_only_after_rechecking_the_rotated_session', async () => {
   expect(refresh).toHaveBeenCalledWith({ queryKey: ['auth', 'me'] });
   stop();
   client.clear();
+});
+
+it('should_keep_cache_on_transient_errors_and_purge_on_401_or_account_switch', async () => {
+  const client = new QueryClient();
+  const makeSocket = () => ({
+    disconnect: vi.fn(),
+    on: vi.fn(),
+    removeAllListeners: vi.fn(),
+  });
+  const first = makeSocket();
+  const second = makeSocket();
+  open.mockReset().mockReturnValueOnce(first).mockReturnValueOnce(second);
+  const stop = startUpdates(client);
+  client.setQueryData(['auth', 'me'], { id: 5 });
+  client.setQueryData(['private-messages', 5], { items: ['secret'] });
+
+  // Transient 502 error must NOT drop the socket or purge cached data.
+  await client
+    .fetchQuery({
+      queryKey: ['auth', 'me'],
+      queryFn: () => Promise.reject(new ApiError(502, 'BAD_GATEWAY', 'Err')),
+      retry: false,
+    })
+    .catch(() => undefined);
+  expect(first.disconnect).not.toHaveBeenCalled();
+  expect(client.getQueryData(['private-messages', 5])).toEqual({
+    items: ['secret'],
+  });
+
+  // Switching to another account purges non-auth cache and reconnects.
+  client.setQueryData(['auth', 'me'], { id: 6 });
+  expect(first.disconnect).toHaveBeenCalledOnce();
+  expect(client.getQueryData(['private-messages', 5])).toBeUndefined();
+  expect(open).toHaveBeenCalledTimes(2);
+
+  // 401 error disconnects and purges non-auth cache.
+  client.setQueryData(['private-messages', 6], { items: ['other'] });
+  await client
+    .fetchQuery({
+      queryKey: ['auth', 'me'],
+      queryFn: () =>
+        Promise.reject(new ApiError(401, 'AUTHENTICATION_FAILED', 'No')),
+      retry: false,
+    })
+    .catch(() => undefined);
+  expect(second.disconnect).toHaveBeenCalledOnce();
+  expect(client.getQueryData(['private-messages', 6])).toBeUndefined();
+  stop();
 });

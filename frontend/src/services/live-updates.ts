@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { CURRENT_USER_KEY } from '../hooks/useCurrentUser';
+import { ApiError } from './api-client';
 
 function connect(client: QueryClient, viewer: number) {
   const socket = io({ transports: ['websocket'], withCredentials: true });
@@ -60,6 +61,11 @@ export function startUpdates(client: QueryClient) {
   let close: (() => void) | undefined;
   function sync() {
     const state = client.getQueryState<{ id: number }>(CURRENT_USER_KEY);
+    const unauthorized =
+      state?.status === 'error' &&
+      state.error instanceof ApiError &&
+      state.error.status === 401;
+    if (state && state.status !== 'success' && !unauthorized) return;
     const id = state?.status === 'success' ? state.data?.id : undefined;
     if (id === viewer) return;
     const previous = viewer;

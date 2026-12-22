@@ -49,7 +49,7 @@ services:
       timeout: 3s
       retries: 3
     read_only: true
-    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=64m']
+    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=256m']
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
 volumes:

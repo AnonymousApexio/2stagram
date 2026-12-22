@@ -104,10 +104,14 @@ describe('HTTP bootstrap', () => {
   it('should_reject_placeholder_secret_and_invalid_trust_proxy_in_production', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('SESSION_SECRET', 'changeme');
-    expect(() => createApp()).toThrow('SESSION_SECRET');
+    expect(() => createApp()).toThrow('24 characters minimum');
+    vi.stubEnv('SESSION_SECRET', 'too-short');
+    expect(() => createApp()).toThrow('24 characters minimum');
     vi.stubEnv('SESSION_SECRET', 'a'.repeat(32));
     vi.stubEnv('TRUST_PROXY', 'bad');
     expect(() => createApp()).toThrow('Invalid TRUST_PROXY');
+    vi.stubEnv('TRUST_PROXY', '');
+    expect(createApp().get('trust proxy')).toBe(false);
     vi.stubEnv('TRUST_PROXY', '1');
     expect(createApp().get('trust proxy')).toBe(1);
     vi.unstubAllEnvs();
