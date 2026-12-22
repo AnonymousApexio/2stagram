@@ -130,4 +130,15 @@ describe('LoginPage', () => {
     expect(router.state.location.pathname).toBe('/connexion');
     expect(requestsTo('/auth/logout')).toHaveLength(1);
   });
+
+  it('should_ignore_external_redirect_paths_after_login', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, ACCOUNT));
+    const router = renderApp('/connexion', {
+      from: { pathname: '//evil.example/phish' },
+    });
+    fill('Python', 'motdepasse-assez-long');
+    fireEvent.click(submitButton());
+    expect(await screen.findByText('Bonjour Python.')).toBeDefined();
+    expect(router.state.location.pathname).toBe('/');
+  });
 });

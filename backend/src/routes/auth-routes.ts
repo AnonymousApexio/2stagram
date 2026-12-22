@@ -58,6 +58,11 @@ export function createAuthRouter(
     options.registerRateLimitMax ?? DEFAULT_REGISTER_MAX,
   );
 
+  router.use((request, response, next) => {
+    void request;
+    response.set('Cache-Control', 'private, no-store');
+    next();
+  });
   router.use(requestProtection({ allowedOrigin: options.allowedOrigin }));
   router.post('/register', registerLimiter, controller.register);
   router.post('/login', loginLimiter, controller.login);

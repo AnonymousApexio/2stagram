@@ -59,11 +59,20 @@ export function startUpdates(client: QueryClient) {
   let viewer: number | undefined;
   let close: (() => void) | undefined;
   function sync() {
-    const id = client.getQueryData<{ id: number }>(CURRENT_USER_KEY)?.id;
+    const state = client.getQueryState<{ id: number }>(CURRENT_USER_KEY);
+    const id = state?.status === 'success' ? state.data?.id : undefined;
     if (id === viewer) return;
-    close?.();
+    const previous = viewer;
+    const stop = close;
     viewer = id;
-    close = id === undefined ? undefined : connect(client, id);
+    close = undefined;
+    stop?.();
+    if (previous !== undefined) {
+      client.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
+    }
+    if (id !== undefined) close = connect(client, id);
   }
   sync();
   const unsubscribe = client.getQueryCache().subscribe(sync);

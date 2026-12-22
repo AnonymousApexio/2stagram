@@ -94,7 +94,11 @@ export function destroySession(
         reject(sessionError(error));
         return;
       }
-      response.clearCookie(SESSION_COOKIE_NAME);
+      response.clearCookie(SESSION_COOKIE_NAME, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+      });
       resolve();
     });
   });

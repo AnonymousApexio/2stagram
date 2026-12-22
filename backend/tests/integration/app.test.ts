@@ -94,6 +94,28 @@ describe('HTTP bootstrap', () => {
   it('should_send_security_headers_when_request_is_received', async () => {
     const response = await request(createApp()).get('/');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['referrer-policy']).toBe(
+      'strict-origin-when-cross-origin',
+    );
     expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('should_reject_placeholder_secret_and_invalid_trust_proxy_in_production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SESSION_SECRET', 'changeme');
+    expect(() => createApp()).toThrow('SESSION_SECRET');
+    vi.stubEnv('SESSION_SECRET', 'a'.repeat(32));
+    vi.stubEnv('TRUST_PROXY', 'bad');
+    expect(() => createApp()).toThrow('Invalid TRUST_PROXY');
+    vi.stubEnv('TRUST_PROXY', '1');
+    expect(createApp().get('trust proxy')).toBe(1);
+    vi.unstubAllEnvs();
+  });
+
+  it('should_disable_caching_on_auth_endpoints', async () => {
+    const response = await request(createApp()).get('/api/v1/auth/me');
+    expect(response.status).toBe(401);
+    expect(response.headers['cache-control']).toBe('private, no-store');
   });
 });
