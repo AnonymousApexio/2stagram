@@ -307,3 +307,31 @@ it('should_link_hashtags_inside_reshared_root_captions', async () => {
     '/tendances/soleil',
   );
 });
+it('should_show_member_avatar_and_shortcuts_panel_on_home', async () => {
+  const original = api.getMockImplementation()!;
+  api.mockImplementation(async (url, init) =>
+    String(url).endsWith('/auth/me')
+      ? jsonResponse(200, {
+          ...ACCOUNT,
+          avatarUrl: '/api/v1/users/Python/avatar',
+        })
+      : original(url, init),
+  );
+  renderApp('/');
+  const panel = await screen.findByRole('complementary', {
+    name: 'Mon compte',
+  });
+  await waitFor(() =>
+    expect(panel.querySelector('img')?.getAttribute('src')).toBe(
+      '/api/v1/users/Python/avatar',
+    ),
+  );
+  expect((await link('Mes repartages')).getAttribute('href')).toBe(
+    '/mes-repartages',
+  );
+  expect((await link('Enregistrements')).getAttribute('href')).toBe(
+    '/enregistrements',
+  );
+  expect((await link('Amis')).getAttribute('href')).toBe('/amis');
+  expect((await link('Paramètres')).getAttribute('href')).toBe('/parametres');
+});

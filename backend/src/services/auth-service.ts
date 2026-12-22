@@ -46,6 +46,9 @@ function toPublicUser(user: UserRecord): PublicUser {
     username: user.username,
     email: user.email,
     role: user.role,
+    ...(user.avatarPath
+      ? { avatarUrl: '/api/v1/users/' + user.username + '/avatar' }
+      : {}),
   };
 }
 

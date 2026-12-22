@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MessageLink } from '../components/MessageLink';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { MemberAvatar } from '../components/ProfileElements';
 import { NotificationLink } from '../components/NotificationLink';
 import { Button } from '../components/ui/Button';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -80,9 +81,6 @@ export function MemberLayout() {
             <NavLink to="/tendances">Tendances</NavLink>
             <NavLink to="/publier">Publier</NavLink>
             <NavLink to="/membres">Membres</NavLink>
-            <NavLink to="/amis">Amis</NavLink>
-            <NavLink to="/enregistrements">Enregistrements</NavLink>
-            <NavLink to="/mes-repartages">Mes repartages</NavLink>
             {user && <MessageLink viewer={user.id} />}
             <NotificationLink />
             {(user?.role === 'admin' || user?.role === 'moderator') && (
@@ -93,7 +91,6 @@ export function MemberLayout() {
                 Mon profil
               </NavLink>
             )}
-            <NavLink to="/parametres">Paramètres</NavLink>
           </nav>
           <Button
             variant="secondary"
@@ -121,25 +118,36 @@ export function MemberLayout() {
   );
 }
 
-/** Member summary and the paginated home feed. */
+/** Member summary, quick links and the paginated home feed. */
 export function HomePage() {
   const { data: user } = useCurrentUser();
   return (
     <div className={styles.columns}>
-      <aside className={styles.panel} aria-label="Mon compte">
-        <div className={styles.identity}>
-          <span className={styles.avatar} aria-hidden="true">
-            {user?.username.slice(0, 2).toUpperCase()}
-          </span>
-          <strong>Bonjour {user?.username}.</strong>
-        </div>
-        <Link className={styles.newPost} to="/publier">
-          Nouvelle publication
-        </Link>
-        <Link className={styles.settings} to="/parametres">
-          Visibilité des publications
-        </Link>
-      </aside>
+      <div className={styles.sidebar}>
+        <aside className={styles.panel} aria-label="Mon compte">
+          <div className={styles.identity}>
+            {user && (
+              <MemberAvatar
+                username={user.username}
+                avatarUrl={user.avatarUrl ?? null}
+              />
+            )}
+            <strong>Bonjour {user?.username}.</strong>
+          </div>
+          <Link className={styles.newPost} to="/publier">
+            Nouvelle publication
+          </Link>
+          <Link className={styles.settings} to="/parametres">
+            Visibilité des publications
+          </Link>
+        </aside>
+        <nav className={styles.shortcuts} aria-label="Raccourcis">
+          <Link to="/mes-repartages">Mes repartages</Link>
+          <Link to="/enregistrements">Enregistrements</Link>
+          <Link to="/amis">Amis</Link>
+          <Link to="/parametres">Paramètres</Link>
+        </nav>
+      </div>
       <div className={styles.feed}>
         <FeedPage />
       </div>

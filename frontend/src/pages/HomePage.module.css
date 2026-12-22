@@ -20,9 +20,12 @@
 .header {
   padding-block: var(--space-2);
   justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
 }
 .brand,
 .nav a,
+.shortcuts a,
 .settings,
 .newPost {
   display: inline-flex;
@@ -35,16 +38,20 @@
 .brand {
   font-size: var(--font-xl);
   font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
 }
 .nav {
-  flex: 1 0 min(100%, 24rem);
+  flex: 0 1 auto;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 0.15rem;
+  flex-wrap: nowrap;
 }
 .nav a {
-  padding-inline: var(--space-2);
+  padding-inline: 0.6rem;
   border-radius: var(--radius-pill);
   font-weight: var(--font-weight-bold);
+  font-size: var(--font-sm);
+  white-space: nowrap;
 }
 .nav a[aria-current],
 .nav a:hover {
@@ -52,7 +59,8 @@
   background: var(--color-accent-bg);
 }
 .header a:focus-visible,
-.panel a:focus-visible {
+.panel a:focus-visible,
+.shortcuts a:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -64,9 +72,14 @@
   justify-content: center;
   gap: var(--space-3);
 }
-.panel {
+.sidebar {
   flex: 1 1 15rem;
   max-width: 42rem;
+  display: grid;
+  gap: var(--space-2);
+}
+.panel,
+.shortcuts {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -74,20 +87,24 @@
   display: grid;
   gap: var(--space-2);
 }
+.shortcuts {
+  padding-block: var(--space-2);
+  gap: 0.15rem;
+}
+.shortcuts a {
+  justify-content: flex-start;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-sm);
+}
+.shortcuts a:hover {
+  color: var(--color-accent);
+  background: var(--color-accent-bg);
+}
 .identity strong {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-md);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-surface);
-  background: var(--color-text-muted);
   font-size: var(--font-md);
 }
 .newPost {
@@ -133,9 +150,6 @@
   .identity strong {
     font-size: var(--font-base);
   }
-  .avatar {
-    width: var(--control-height);
-  }
   .header,
   .columns {
     gap: var(--space-1);
@@ -148,8 +162,8 @@
   background: var(--color-bg);
   border-radius: var(--radius-pill);
   min-width: 0;
-  flex: 1 1 13rem;
-  max-width: 23rem;
+  flex: 1 1 11rem;
+  max-width: 17rem;
 }
 .search input,
 .search button {
@@ -178,12 +192,22 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+@media (max-width: 74rem) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .nav {
+    order: 2;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+}
 @media (max-width: 67rem) {
   .columns {
     max-width: 42rem;
     margin-inline: auto;
   }
-  .panel,
+  .sidebar,
   .feed,
   .columns > aside {
     width: 100%;
@@ -196,15 +220,17 @@
     justify-content: space-between;
     padding: var(--space-2);
   }
+  .shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--space-1) var(--space-2);
+  }
   .identity {
     flex: 1 1 12rem;
   }
   .settings {
     display: none;
-  }
-  .nav {
-    order: 2;
-    flex-basis: 100%;
   }
 }
 @media (max-width: 42rem) {

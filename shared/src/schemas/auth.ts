@@ -150,6 +150,7 @@ export const publicUserSchema = z.object({
   username: z.string(),
   email: z.string(),
   role: z.enum(USER_ROLES),
+  avatarUrl: z.string().nullable().optional(),
 });
 
 /** Codes d'erreur publics de l'API d'authentification (liste du ticket #62). */

@@ -17,6 +17,7 @@ export interface UserRecord {
   passwordHash: string;
   role: UserRole;
   deletedAt: string | null;
+  avatarPath?: string | null;
 }
 
 /** Données nécessaires à la création d'un compte. */
@@ -52,6 +53,7 @@ function mapUserRow(
     passwordHash: row.passwordHash,
     role: row.role,
     deletedAt: row.deletedAt,
+    avatarPath: row.avatarPath,
   };
 }
 
