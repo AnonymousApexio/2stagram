@@ -15,6 +15,7 @@ import {
   listBackups,
   parseRetentionCount,
   restoreDatabase,
+  selectBackupFile,
 } from '../../src/db/backup.ts';
 import { migrateDatabase, openDatabase } from '../../src/lib/database.ts';
 import { insertValid } from './database-helpers.ts';
@@ -135,6 +136,18 @@ describe('SQLite backup and restore (docs/db §6.4)', () => {
       '2stagram-20261223-030000-000.db',
       '2stagram-20261222-030000-000.db',
     ]);
+    expect(selectBackupFile(backupDirectory, '--latest')).toBe(
+      join(backupDirectory, '2stagram-20261223-030000-000.db'),
+    );
+    expect(
+      selectBackupFile(backupDirectory, '2stagram-20261222-030000-000.db'),
+    ).toBe(join(backupDirectory, '2stagram-20261222-030000-000.db'));
+    expect(() => selectBackupFile(backupDirectory, '../2stagram.db')).toThrow(
+      'managed backup',
+    );
+    expect(() =>
+      selectBackupFile(join(dir, 'empty-backups'), '--latest'),
+    ).toThrow('No managed backup');
     expect(existsSync(join(backupDirectory, 'notes.txt'))).toBe(true);
   });
 

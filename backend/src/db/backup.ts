@@ -8,7 +8,7 @@ import {
   renameSync,
   rmSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { migrateDatabase, openDatabase } from '../lib/database.ts';
 
 const BACKUP_FILE_PATTERN = /^2stagram-\d{8}-\d{6}-\d{3}\.db$/;
@@ -109,6 +109,36 @@ export function listBackups(backupDirectory: string): string[] {
     .filter((name) => BACKUP_FILE_PATTERN.test(name))
     .sort((left, right) => right.localeCompare(left))
     .map((name) => join(root, name));
+}
+
+/**
+ * Resolves a CLI selector (`--latest`, filename or path inside `backupDirectory`)
+ * against the whitelist of managed backups returned by {@link listBackups}.
+ *
+ * @param backupDirectory - Managed backup directory.
+ * @param selector - `--latest`, backup filename or path inside `backupDirectory`.
+ * @returns Trusted absolute backup path from `backupDirectory`.
+ * @throws If no matching managed backup exists inside `backupDirectory`.
+ */
+export function selectBackupFile(
+  backupDirectory: string,
+  selector: string,
+): string {
+  const backups = listBackups(backupDirectory);
+  if (selector === '--latest') {
+    const latest = backups[0];
+    if (!latest) {
+      throw new Error('No managed backup available in backup directory.');
+    }
+    return latest;
+  }
+  const match = backups.find(
+    (entry) => basename(entry) === selector || entry === selector,
+  );
+  if (!match) {
+    throw new Error('Backup file must be an existing managed backup.');
+  }
+  return match;
 }
 
 /**
