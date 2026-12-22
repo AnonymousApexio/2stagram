@@ -13,9 +13,7 @@ import {
 } from './publications.js';
 
 function hasSafeLinks(text: string) {
-  for (const match of text.matchAll(
-    /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*):[^\s]*/gi,
-  )) {
+  for (const match of text.matchAll(/\b([a-z][a-z0-9+.-]*):[^\s]*/gi)) {
     const link = match[0];
     if (
       link.endsWith(':') &&

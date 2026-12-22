@@ -18,6 +18,9 @@ it('should_validate_when_editing_bio', () => {
   for (const value of [
     bio + 'a',
     'javascript:alert(1)',
+    '-javascript:alert(1)',
+    '.javascript:alert(1)',
+    '-data:text/html,x',
     'voir ftp://example.com',
     'https://',
     'a\0b',

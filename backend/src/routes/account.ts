@@ -38,20 +38,28 @@ export function createAccountRouter(
     emptyQuerySchema.parse(req.query);
     next();
   };
-  const limit = rateLimit({
-    windowMs: 600000,
-    limit: 6,
-    keyGenerator: (req) => String(owner(req).id),
-    handler: () => {
-      throw new PublicationError(429, 'RATE_LIMITED', 'Réessayez plus tard.');
+  const accountLimit = () =>
+    rateLimit({
+      windowMs: 600000,
+      limit: 6,
+      keyGenerator: (req) => String(owner(req).id),
+      handler: () => {
+        throw new PublicationError(429, 'RATE_LIMITED', 'Réessayez plus tard.');
+      },
+    });
+  const credentialsLimit = accountLimit();
+  const limit = accountLimit();
+  router.patch(
+    '/profile/credentials',
+    guard,
+    credentialsLimit,
+    async (req, res) => {
+      const user = owner(req);
+      const data = service.credentials(user, req.body);
+      await regenerateSession(req, user.id);
+      res.json(data);
     },
-  });
-  router.patch('/profile/credentials', guard, limit, async (req, res) => {
-    const user = owner(req);
-    const data = service.credentials(user, req.body);
-    await regenerateSession(req, user.id);
-    res.json(data);
-  });
+  );
   router.post('/profile/change-password', guard, limit, async (req, res) => {
     const user = owner(req);
     await service.change(user, req.body);

@@ -481,4 +481,9 @@ it('should_rate_limit_repeated_credential_probes', async () => {
       .send({ username: 'bob' })
       .expect(409);
   await a.patch(credentials).set(headers).send({ username: 'bob' }).expect(429);
+  await a
+    .post(change)
+    .set(headers)
+    .send({ currentPassword: 'wrong', newPassword: randomUUID() })
+    .expect(401);
 });
