@@ -5,6 +5,7 @@ import {
   requirePublicationActor,
 } from '../lib/publication-guards.ts';
 import { PublicationError } from '../lib/publication-errors.ts';
+import { createUserMutationLimiter } from '../middlewares/mutation-rate-limit.ts';
 import type { createProfileService } from '../services/profile.ts';
 import type { PublicationRuntime } from './publications.ts';
 
@@ -48,7 +49,8 @@ export function createProfileRouter(
     emptyQuerySchema.parse(req.query);
     res.json(service.mine(actor));
   });
-  router.patch('/profile/me', async (req, res) => {
+  const profileWriteLimit = createUserMutationLimiter(10 * 60 * 1000, 30);
+  router.patch('/profile/me', profileWriteLimit, async (req, res) => {
     const actor = requirePublicationActor(await identity(req));
     await authorizePublicationMutation({
       origin: req.get('origin'),

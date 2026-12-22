@@ -18,11 +18,19 @@ it('should_validate_when_editing_bio', () => {
   for (const value of [
     bio + 'a',
     'javascript:alert(1)',
+    '-javascript:alert(1)',
+    '.javascript:alert(1)',
+    '-data:text/html,x',
     'voir ftp://example.com',
     'https://',
     'a\0b',
   ])
     expect(patchProfileSchema.safeParse({ bio: value }).success).toBe(false);
+  const start = performance.now();
+  expect(
+    patchProfileSchema.safeParse({ bio: 'a-'.repeat(50_000) }).success,
+  ).toBe(false);
+  expect(performance.now() - start).toBeLessThan(100);
 });
 it('should_preserve_when_fields_are_omitted', () => {
   for (const patch of [

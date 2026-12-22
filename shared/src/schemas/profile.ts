@@ -26,9 +26,14 @@ function hasSafeLinks(text: string) {
 }
 const bioSchema = z
   .string()
+  .max(2000)
   .trim()
-  .refine((value) => !value.includes('\0') && Array.from(value).length <= 500)
-  .refine(hasSafeLinks)
+  .refine(
+    (value) =>
+      !value.includes('\0') &&
+      Array.from(value).length <= 500 &&
+      hasSafeLinks(value),
+  )
   .transform((value) => value || null)
   .nullable();
 export const patchProfileSchema = publicationSettingSchema

@@ -1,5 +1,6 @@
 import { consumeStaging } from './staged-media.ts';
-import { avatarUrlSql } from './profile.ts';
+import { avatarUrlSql, memberAccess } from './profile.ts';
+import { PublicationError } from '../lib/publication-errors.ts';
 import type Database from 'better-sqlite3';
 import {
   and,
@@ -75,7 +76,22 @@ type PublicationDeletion = OwnedVersion & { deletedAt: string };
  */
 export function createPublicationPersistence(connection: Database.Database) {
   const db = drizzle({ client: connection });
+  const access = memberAccess(db);
   type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+  function ensureActiveAuthor(transaction: Transaction, userId: number): void {
+    const active = transaction
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, userId), access.active))
+      .get();
+    if (!active)
+      throw new PublicationError(
+        401,
+        'AUTHENTICATION_FAILED',
+        'Session requise.',
+      );
+  }
 
   function ownedVersion(input: OwnedVersion, includeFrames = false) {
     return and(
@@ -118,6 +134,7 @@ export function createPublicationPersistence(connection: Database.Database) {
    */
   function createOriginal(input: OriginalPublication): number {
     return db.transaction((transaction) => {
+      ensureActiveAuthor(transaction, input.userId);
       consumeStaging(transaction, input.filePath);
 
       const post = transaction
@@ -306,6 +323,7 @@ export function createPublicationPersistence(connection: Database.Database) {
    */
   function replaceMedia(input: MediaReplacement): boolean {
     return db.transaction((transaction) => {
+      ensureActiveAuthor(transaction, input.userId);
       const changed = transaction
         .update(posts)
         .set({

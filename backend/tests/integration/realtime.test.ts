@@ -334,3 +334,23 @@ it('should_disconnect_banned_member_immediately_on_moderation_decision', async (
   await ended;
   expect(otherSocket.connected).toBe(true);
 });
+
+it('should_keep_sockets_connected_when_head_requests_hit_api_routes', async () => {
+  const a = await member('alice'),
+    b = await member('bruno');
+  const aliceSocket = await live(a.cookie),
+    bobSocket = await live(b.cookie);
+  await a.agent.head('/api/v1/conversations').expect(200);
+  await a.agent.head('/api/v1/friends/requests').expect(200);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  expect(aliceSocket.connected).toBe(true);
+  expect(bobSocket.connected).toBe(true);
+});
+
+it('should_reject_connections_above_per_user_socket_cap', async () => {
+  const a = await member('alice');
+  for (let i = 0; i < 10; i++) await live(a.cookie);
+  const extra = connect(a.cookie);
+  await eventOn(extra, 'connect_error');
+  expect(extra.connected).toBe(false);
+});

@@ -472,3 +472,18 @@ it('should_reject_the_upload_when_signature_detection_fails', async () => {
   expect(readdirSync(dir)).toEqual([]);
   expect((await a.get(me)).body.avatarUrl).toBeNull();
 });
+
+it('should_rate_limit_repeated_credential_probes', async () => {
+  for (let i = 0; i < 6; i++)
+    await a
+      .patch(credentials)
+      .set(headers)
+      .send({ username: 'bob' })
+      .expect(409);
+  await a.patch(credentials).set(headers).send({ username: 'bob' }).expect(429);
+  await a
+    .post(change)
+    .set(headers)
+    .send({ currentPassword: 'wrong', newPassword: randomUUID() })
+    .expect(401);
+});
