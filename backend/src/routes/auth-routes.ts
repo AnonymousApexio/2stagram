@@ -1,6 +1,6 @@
 /**
- * @fileoverview Montage des routes `/api/v1/auth` avec protection CSRF
- * et limitation de débit sur la connexion et l'inscription.
+ * @fileoverview Mounts `/api/v1/auth` routes with CSRF protection
+ * and rate limiting on login, registration and password recovery.
  */
 
 import { Router, type RequestHandler } from 'express';
@@ -11,7 +11,7 @@ import type { createPasswordReset } from '../services/password-reset.ts';
 import type { AuthController } from '../controllers/auth-controller.ts';
 import { requestProtection } from '../middlewares/request-protection.ts';
 
-/** Options de configuration du routeur d'authentification. */
+/** Configuration options for the authentication router. */
 export interface AuthRouterOptions {
   recovery?: ReturnType<typeof createPasswordReset>;
   allowedOrigin: string | string[];
@@ -41,7 +41,7 @@ function createAuthRateLimiter(windowMs: number, max: number): RequestHandler {
 }
 
 /**
- * Crée le routeur Express pour `/api/v1/auth`.
+ * Creates the Express router for `/api/v1/auth`.
  */
 export function createAuthRouter(
   controller: AuthController,

@@ -55,7 +55,7 @@ import { createAuthRouter } from './routes/auth-routes.ts';
 import { createAuthService } from './services/auth-service.ts';
 import { createPasswordHasher } from './services/password-hasher.ts';
 
-/** Options de création de l'application HTTP. */
+/** Options used to create the HTTP application. */
 export interface AppOptions {
   sendResetEmail?: SendResetEmail;
   mediaDirectory?: string;

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Accès aux comptes utilisateurs et à leurs sanctions actives.
+ * @fileoverview User account queries and active sanction lookups.
  */
 
 import type { UserRole } from '@2stagram/shared';
@@ -8,7 +8,7 @@ import type Database from 'better-sqlite3';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
-/** Enregistrement complet d'un compte lu en base. */
+/** Full account record loaded from SQLite. */
 export interface UserRecord {
   id: number;
   username: string;
@@ -20,7 +20,7 @@ export interface UserRecord {
   avatarPath?: string | null;
 }
 
-/** Données nécessaires à la création d'un compte. */
+/** Data required to create an account. */
 export interface CreateUserInput {
   username: string;
   email: string;
@@ -28,7 +28,7 @@ export interface CreateUserInput {
   passwordHash: string;
 }
 
-/** Opérations de persistance sur les comptes utilisateurs. */
+/** Persistence operations for user accounts. */
 export interface UserRepository {
   create(input: CreateUserInput): UserRecord;
   findById(id: number): UserRecord | null;
@@ -58,7 +58,7 @@ function mapUserRow(
 }
 
 /**
- * Crée un dépôt utilisateurs adossé à SQLite.
+ * Creates a SQLite-backed user repository.
  */
 export function createUserRepository(
   database: Database.Database,

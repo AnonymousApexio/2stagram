@@ -1,5 +1,5 @@
 /**
- * @fileoverview Store express-session persisté dans la table SQLite `sessions`.
+ * @fileoverview Express session store persisted in the SQLite `sessions` table.
  */
 
 import { sessions } from '@2stagram/shared/db';
@@ -33,7 +33,7 @@ function computeExpiresAt(data: session.SessionData): string {
 }
 
 /**
- * Store `express-session` adossé à `better-sqlite3` et Drizzle.
+ * `express-session` store backed by `better-sqlite3` and Drizzle.
  */
 export class SqliteSessionStore extends session.Store {
   private readonly db;

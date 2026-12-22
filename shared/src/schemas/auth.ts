@@ -1,27 +1,26 @@
 /**
- * @fileoverview Contrat source de l'authentification de 2stagram.
+ * @fileoverview Shared authentication contract for 2stagram.
  *
- * Ce fichier définit les schémas Zod (v4) partagés entre le backend et le
- * frontend.
+ * Defines Zod (v4) schemas shared between backend and frontend.
  */
 
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
-// Constantes
+// Constants
 // ---------------------------------------------------------------------------
 
-/** Rôles reconnus (CHECK SQLite + Convention 5.1). Le terme « modo » est proscrit. */
+/** Allowed roles (SQLite CHECK + Convention 5.1). */
 export const USER_ROLES = ['user', 'moderator', 'admin'] as const;
 
-/** Préfixe réservé aux comptes anonymisés. */
+/** Reserved prefix for anonymized accounts. */
 export const RESERVED_USERNAME_PREFIX = 'deleted_user_';
 
-/** Pays par défaut pour interpréter un numéro saisi sans indicatif. */
+/** Default country used to parse phone numbers without a country code. */
 const DEFAULT_PHONE_COUNTRY = 'FR';
 
-/** Bornes des champs. */
+/** Field bounds. */
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 30;
 const EMAIL_MAX = 254;
@@ -29,24 +28,24 @@ const PASSWORD_MIN = 15;
 const PASSWORD_MAX = 128;
 const IDENTIFIER_MAX = 254;
 
-/** Lettres, chiffres et tiret bas uniquement : exclut points, accents et émojis. */
+/** Letters, digits and underscores only: excludes dots, accents and emojis. */
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 
-/** Au moins une lettre (D55). */
+/** At least one letter (D55). */
 const HAS_LETTER_PATTERN = /[a-zA-Z]/;
 
-/** Blocs pictographiques Unicode (émojis), formellement refusés. */
+/** Unicode pictographic blocks (emojis), explicitly forbidden. */
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 
 // ---------------------------------------------------------------------------
-// Champs
+// Fields
 // ---------------------------------------------------------------------------
 
 /**
- * Nom d'utilisateur.
+ * Username.
  *
- * Les majuscules sont conservées à l'affichage ; l'unicité insensible à la casse
- * est garantie en base par `COLLATE NOCASE`, pas ici.
+ * Case is preserved for display; case-insensitive uniqueness is enforced in
+ * SQLite with `COLLATE NOCASE`, not here.
  */
 export const usernameSchema = z
   .string()
@@ -61,8 +60,8 @@ export const usernameSchema = z
   );
 
 /**
- * Adresse email : espaces retirés, 254 caractères max, normalisation Unicode NFC
- * puis minuscules, puis validation. Compatible avec `CHECK (email = LOWER(email))`.
+ * Email address: trimmed, max 254 chars, NFC-normalized and lowercased,
+ * then validated. Matches `CHECK (email = LOWER(email))`.
  */
 export const emailSchema = z
   .string()
@@ -72,8 +71,8 @@ export const emailSchema = z
   .pipe(z.email());
 
 /**
- * Numéro de téléphone : accepté dans toute écriture usuelle, converti au format
- * international E.164 (ex. `+33612345678`). Rejeté s'il est invalide.
+ * Phone number: accepted in common formats and converted to international
+ * E.164 (e.g. `+33612345678`). Rejected when invalid.
  */
 export const phoneSchema = z
   .string()
@@ -92,9 +91,8 @@ export const phoneSchema = z
   });
 
 /**
- * Mot de passe : 15 à 128 caractères, aucune règle de composition, émojis refusés.
- * Aucune normalisation, aucun trim, aucune troncature : accents et espaces
- * internes sont conservés tels quels.
+ * Password: 15 to 128 characters, no composition rules, emojis rejected.
+ * No normalization, trimming or truncation: accents and spaces are preserved.
  */
 export const passwordSchema = z
   .string()
@@ -103,20 +101,19 @@ export const passwordSchema = z
   .refine((value) => !EMOJI_PATTERN.test(value), 'Les émojis sont refusés.');
 
 /**
- * Mot de passe saisi à la connexion : on ne rejoue pas la politique de création
- * (une erreur de format ne doit pas se distinguer d'un mauvais mot de passe).
- * Seules les bornes techniques sont contrôlées.
+ * Login password: creation policy is not replayed so format errors do not
+ * distinguish from wrong passwords. Only technical bounds are enforced.
  */
 export const loginPasswordSchema = z.string().min(1).max(PASSWORD_MAX);
 
-/** Identifiant de connexion unique : pseudo, email ou téléphone (résolu côté serveur, D12). */
+/** Single login identifier: username, email or phone (resolved server-side, D12). */
 export const identifierSchema = z.string().trim().min(1).max(IDENTIFIER_MAX);
 
 // ---------------------------------------------------------------------------
-// Corps de requêtes (objets stricts : toute propriété inconnue est refusée)
+// Request bodies (strict objects: unknown properties are rejected)
 // ---------------------------------------------------------------------------
 
-/** POST /api/v1/auth/register : email obligatoire, téléphone facultatif. */
+/** POST /api/v1/auth/register: email required, phone optional. */
 export const registerBodySchema = z.strictObject({
   username: usernameSchema,
   password: passwordSchema,
@@ -130,20 +127,20 @@ export const loginBodySchema = z.strictObject({
   password: loginPasswordSchema,
 });
 
-/** POST /api/v1/auth/logout : corps absent ou `{}`. */
+/** POST /api/v1/auth/logout: empty body or `{}`. */
 export const logoutBodySchema = z.strictObject({}).optional();
 
-/** Aucun paramètre de query n'est accepté sur les routes d'authentification. */
+/** No query parameters are accepted on authentication routes. */
 export const emptyQuerySchema = z.strictObject({});
 
 // ---------------------------------------------------------------------------
-// Réponses
+// Responses
 // ---------------------------------------------------------------------------
 
 /**
- * Compte public, sans enveloppe `user`. L'identifiant est l'entier de la base
- * (Convention 10.3 : pas d'UUID). Mot de passe, hash et identifiant de session
- * n'apparaissent jamais ici : les propriétés inconnues sont retirées au parsing.
+ * Public account payload without a `user` wrapper. The identifier is the
+ * database integer (Convention 10.3: no UUID). Passwords, hashes and session
+ * IDs are never exposed: unknown properties are stripped on parse.
  */
 export const publicUserSchema = z.object({
   id: z.number().int().positive(),
@@ -153,7 +150,7 @@ export const publicUserSchema = z.object({
   avatarUrl: z.string().nullable().optional(),
 });
 
-/** Codes d'erreur publics de l'API d'authentification (liste du ticket #62). */
+/** Public error codes of the authentication API. */
 export const AUTH_ERROR_CODES = [
   'VALIDATION_ERROR',
   'INVALID_JSON',
@@ -167,7 +164,7 @@ export const AUTH_ERROR_CODES = [
   'INTERNAL_ERROR',
 ] as const;
 
-/** Format d'erreur `{ code, message, details }` ; `details` vaut `null` par défaut. */
+/** Error envelope `{ code, message, details }`; `details` defaults to `null`. */
 export const apiErrorSchema = z.object({
   code: z.enum(AUTH_ERROR_CODES),
   message: z.string(),
