@@ -263,3 +263,24 @@ it('should_delete_logically_and_queue_media_when_owner_version_matches', () => {
     db.prepare('SELECT file_path, state FROM media_staging').all(),
   ).toEqual([{ file_path: filePath, state: 'orphaned' }]);
 });
+
+it('should_reject_media_commits_when_author_is_deleted_or_banned', () => {
+  const persistence = createPublicationPersistence(db);
+  const postId = persistence.createOriginal(input);
+  const nextPath = '22222222-2222-4222-8222-222222222222.webp';
+  insertValid(db, 'media_staging', { file_path: nextPath, state: 'staged' });
+  db.prepare('UPDATE users SET deleted_at = ? WHERE id = 1').run(VALID_AT);
+  expect(() =>
+    persistence.createOriginal({ ...input, filePath: nextPath }),
+  ).toThrow('Session requise.');
+  expect(() =>
+    persistence.replaceMedia({
+      postId,
+      userId: 1,
+      expectedVersion: 1,
+      filePath: nextPath,
+      file,
+      updatedAt: VALID_AT,
+    }),
+  ).toThrow('Session requise.');
+});

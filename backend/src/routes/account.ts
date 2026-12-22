@@ -46,7 +46,7 @@ export function createAccountRouter(
       throw new PublicationError(429, 'RATE_LIMITED', 'Réessayez plus tard.');
     },
   });
-  router.patch('/profile/credentials', guard, async (req, res) => {
+  router.patch('/profile/credentials', guard, limit, async (req, res) => {
     const user = owner(req);
     const data = service.credentials(user, req.body);
     await regenerateSession(req, user.id);

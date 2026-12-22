@@ -15,6 +15,8 @@ type Change =
   'conversation:changed' | 'notification:created' | 'access:changed';
 const recipient = z.object({ recipientId: z.number() });
 const invited = z.object({ memberIds: z.array(z.number()) });
+const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const MAX_SOCKETS_PER_USER = 10;
 
 /** Sends empty invalidation events only. Every subsequent read still checks HTTP permissions. */
 export function liveUpdates(
@@ -50,6 +52,11 @@ export function liveUpdates(
       const sid = handshake.safeParse(socket.request).data?.sessionID;
       const user = sid && valid(sid);
       if (!sid || !user) return next(new Error('Session requise'));
+      let count = 0;
+      for (const current of connections.values())
+        if (current.user === user) count += 1;
+      if (count >= MAX_SOCKETS_PER_USER)
+        return next(new Error('Trop de connexions simultanées'));
       connections.set(socket, { sid, user });
       socket.once('disconnect', () => connections.delete(socket));
       next();
@@ -84,7 +91,7 @@ export function liveUpdates(
       );
   }
   const observe: RequestHandler = (req, res, next) => {
-    if (connections.size && req.method !== 'GET') {
+    if (connections.size && MUTATION_METHODS.has(req.method)) {
       const recipients = new Set<number>();
       const actor = req.session?.userId;
       const sid = req.sessionID;
@@ -112,7 +119,10 @@ export function liveUpdates(
               req.method === 'DELETE')
           ) {
             notify(new Set([actor]), 'access:changed');
-          } else if (area === 'auth' && identifier === 'logout') {
+          } else if (
+            area === 'auth' &&
+            (identifier === 'logout' || identifier === 'login')
+          ) {
             for (const [socket, current] of connections)
               if (current.sid === sid) socket.disconnect(true);
           } else if (area === 'conversations') {
@@ -120,7 +130,7 @@ export function liveUpdates(
               const pair = recipient.safeParse(req.body).data;
               const others = pair
                 ? [pair.recipientId]
-                : invited.parse(req.body).memberIds;
+                : (invited.safeParse(req.body).data?.memberIds ?? []);
               notify(new Set([actor, ...others]), 'conversation:changed');
             } else if (operation === 'read')
               notify(new Set([actor]), 'conversation:changed');
@@ -133,12 +143,11 @@ export function liveUpdates(
                   : undefined,
               );
           } else if (area === 'friends' && identifier === 'requests') {
-            if (!operation)
-              notify(
-                new Set([recipient.parse(req.body).recipientId]),
-                'notification:created',
-              );
-            else if (member === 'accept')
+            if (!operation) {
+              const targetId = recipient.safeParse(req.body).data?.recipientId;
+              if (targetId !== undefined)
+                notify(new Set([targetId]), 'notification:created');
+            } else if (member === 'accept')
               notify(new Set([Number(operation)]), 'notification:created');
           } else if (
             area === 'blocks' ||

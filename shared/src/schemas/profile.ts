@@ -13,7 +13,9 @@ import {
 } from './publications.js';
 
 function hasSafeLinks(text: string) {
-  for (const match of text.matchAll(/\b([a-z][a-z0-9+.-]*):[^\s]*/gi)) {
+  for (const match of text.matchAll(
+    /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*):[^\s]*/gi,
+  )) {
     const link = match[0];
     if (
       link.endsWith(':') &&
@@ -26,9 +28,14 @@ function hasSafeLinks(text: string) {
 }
 const bioSchema = z
   .string()
+  .max(2000)
   .trim()
-  .refine((value) => !value.includes('\0') && Array.from(value).length <= 500)
-  .refine(hasSafeLinks)
+  .refine(
+    (value) =>
+      !value.includes('\0') &&
+      Array.from(value).length <= 500 &&
+      hasSafeLinks(value),
+  )
   .transform((value) => value || null)
   .nullable();
 export const patchProfileSchema = publicationSettingSchema

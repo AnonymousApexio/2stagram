@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { PublicationError } from '../lib/publication-errors.ts';
+import { createUserMutationLimiter } from '../middlewares/mutation-rate-limit.ts';
 import { emptyQuerySchema, sanctionsSchema } from '@2stagram/shared';
 import {
   authorizePublicationMutation,
@@ -29,7 +30,8 @@ export function createReportRouter(
       throw new PublicationError(403, 'FORBIDDEN', 'Accès refusé.');
     return Number(user.id);
   }
-  router.post('/reports', async (req, res) => {
+  const reportLimit = createUserMutationLimiter(10 * 60 * 1000, 30);
+  router.post('/reports', reportLimit, async (req, res) => {
     const user = await actor(req, res);
     await authorizePublicationMutation({
       origin: req.get('origin'),

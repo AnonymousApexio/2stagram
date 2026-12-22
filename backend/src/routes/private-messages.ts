@@ -1,5 +1,6 @@
 import { messageMedia } from '../controllers/message-attachments.ts';
 import { mediaGuards } from '../middlewares/media-guards.ts';
+import { createUserMutationLimiter } from '../middlewares/mutation-rate-limit.ts';
 import { Router, type Request } from 'express';
 import {
   createConversationSchema,
@@ -95,8 +96,11 @@ export function createPrivateMessageRouter(
   }
   const media = messageMedia(runtime, service, target);
   const guards = mediaGuards(runtime);
+  const textLimit = createUserMutationLimiter(60 * 1000, 60);
   router.post(
     '/:conversationId/messages',
+    (req, res, next) =>
+      req.is('multipart/form-data') ? next() : textLimit(req, res, next),
     async (req, res, next) => {
       if (req.is('multipart/form-data')) return next();
       const { actor, conversationId } = await target(req);
