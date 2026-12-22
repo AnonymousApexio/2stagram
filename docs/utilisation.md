@@ -12,7 +12,8 @@ npm start
 
 Ouvrir http://127.0.0.1:4173. Le démarrage initialise dix comptes fictifs si
 la base est vide (`instruction_4` membre, `scenario_2` modération, `dash_1`
-administration ; mot de passe commun : `motdepasse-dev-2stagram`) et conserve
+administration ; mot de passe commun : `motdepasse-dev-2stagram` ; adresse
+`<pseudo>@example.com`, par exemple `instruction_4@example.com`) et conserve
 les données dans `data/`. Arrêter avec Ctrl+C. La prochaine fois, relancer
 uniquement `npm start`.
 
@@ -36,7 +37,8 @@ docker run -d --name deuxstagram -p 127.0.0.1:4173:4173 -v deuxstagram-data:/app
   gérer l’avatar (2 Mio max), le pseudo, l’e-mail, le téléphone, le changement
   de mot de passe ou la suppression irréversible du compte.
 - **Mot de passe oublié** : depuis la page de connexion, cliquer sur **Mot de
-  passe oublié ?**, saisir l’adresse e-mail d’un compte fictif puis récupérer le
+  passe oublié ?**, saisir l’adresse e-mail d’un compte (par exemple
+  `instruction_4@example.com` ou un compte créé localement) puis récupérer le
   lien à usage unique (valable 10 minutes) avec `node scripts/boite-demo.mjs
 <adresse>` (ou `docker exec deuxstagram node scripts/boite-demo.mjs
 <adresse>`). La réinitialisation révoque toutes les sessions actives du compte.

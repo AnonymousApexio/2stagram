@@ -9,13 +9,13 @@ lui faire recopier un long prompt.
 Lire ce fichier puis les consignes de **chaque** périmètre touché, même si la
 session est ouverte à la racine :
 
-| Mission                                   | Instructions à lire avant de modifier    |
-| ----------------------------------------- | ---------------------------------------- |
-| Écran, composant, style, état client      | frontend/AGENTS.md                       |
-| API, service, session, upload, temps réel | backend/AGENTS.md                        |
-| Zod, types partagés, Drizzle              | shared/AGENTS.md et backend/AGENTS.md    |
-| Outillage, CI, Docker, documentation      | ce fichier et docs/outillage.md          |
-| Revue de code                             | périmètres concernés et docs/revue-pr.md |
+| Mission                                   | Instructions à lire avant de modifier     |
+| ----------------------------------------- | ----------------------------------------- |
+| Écran, composant, style, état client      | frontend/AGENTS.md                        |
+| API, service, session, upload, temps réel | backend/AGENTS.md                         |
+| Zod, types partagés, Drizzle              | shared/AGENTS.md et backend/AGENTS.md     |
+| Outillage, CI, Docker, documentation      | ce fichier et docs/outillage.md           |
+| Revue de code                             | périmètres concernés et docs/outillage.md |
 
 Les règles racine et locales se cumulent. Ne pas supposer que les fichiers des
 dossiers frères sont chargés automatiquement : les lire explicitement.
@@ -23,24 +23,14 @@ Une tâche mixte applique tous les périmètres concernés.
 
 ## Périmètre et cadrage
 
-Le dépôt est un **squelette TypeScript**, sans fonctionnalités métier. Nettoyer
-ou préparer le socle n'autorise pas à implémenter les pages, l'authentification,
-les schémas ou les migrations métier.
-
-Les règles et les choix techniques applicables sont documentés dans ce dépôt.
-L'amendement docs/amendement-0001.md, validé par le responsable technique,
-tranche les divergences du dépôt : états, grand ajout, CSS et audit documentaire.
-Appliquer ces arbitrages sans redemander leur accord de principe.
-L'état d'application figure dans docs/conformite.md.
+Les règles techniques et l'outillage applicables sont documentés dans ce dépôt
+(`docs/outillage.md`, `docs/api/README.md` et `docs/db/Readme.md`).
 Ne pas présenter une proposition comme une décision déjà approuvée.
 
-Avant une nouvelle fonctionnalité, vérifier la Definition of Ready : besoin,
-critères, cas limites, contrat, dépendances, accord des pôles concernés,
-présentation au Scrum Master et validation technique du responsable technique. Réutiliser toute validation
-déjà donnée dans la fiche ou la conversation, sans la redemander. Sinon préparer
-la fiche avec docs/gabarit-tache.md et demander uniquement les points manquants
-avant le code qui en dépend. L'absence de réponse n'est pas un accord.
-Les corrections et travaux de socle déjà autorisés peuvent avancer.
+Avant une nouvelle fonctionnalité, vérifier le besoin, les critères, les cas
+limites, le contrat, les dépendances et l'accord des responsables concernés.
+Réutiliser toute validation déjà donnée dans la fiche ou la conversation, sans
+la redemander. L'absence de réponse n'est pas un accord.
 
 ## Langage et lisibilité
 
@@ -77,10 +67,8 @@ Les corrections et travaux de socle déjà autorisés peuvent avancer.
   explicite et validation BDD (le responsable BDD).
 - Ne jamais désactiver un test, assouplir une assertion ou une règle pour faire
   passer une implémentation. Corriger la cause ou expliquer le désaccord.
-- Seule exception SCA documentaire autorisée : l'avis braces (GHSA-vfj7-8cjw-p6xm),
-  jusqu'au 1er janvier 2027 à 00:00 (heure de Paris) exclu, selon docs/amendement-0002.md
-  et docs/dependances.md. Ne pas étendre le périmètre ni prolonger l'échéance
-  sans nouvel accord explicite.
+- Politique d'audit documentaire : voir docs/dependances.md. Ne pas étendre
+  d'exception sans accord explicite du responsable technique.
 - Consulter les fiches OWASP applicables au changement. Les contrôles frontend
   ne remplacent pas les permissions et validations backend.
 - Signaler les blocages tôt. Ne pas envoyer de message ou publier au nom de

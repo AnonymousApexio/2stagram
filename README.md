@@ -14,9 +14,10 @@ npm install
 npm start
 ```
 
-Ouvrir **http://127.0.0.1:4173**. Exemple de compte membre : `instruction_4`.
-Mot de passe des comptes fictifs : `motdepasse-dev-2stagram`. Utiliser
-`scenario_2` pour la modération. Ne pas exposer cette démo à Internet.
+Ouvrir **http://127.0.0.1:4173**. Exemples de comptes préremplis : `instruction_4`
+(membre), `scenario_2` (modération) et `dash_1` (administration), avec le mot de
+passe commun `motdepasse-dev-2stagram` et l’adresse `<pseudo>@example.com`
+(ex. `instruction_4@example.com`). Ne pas exposer cette démo à Internet.
 
 Le premier démarrage prépare la base et les médias dans `data/`. Pour rejouer
 la démo plus tard, `npm start` suffit. Ctrl+C arrête le serveur. Pour les MP4,
@@ -62,10 +63,12 @@ scripts/boite-demo.mjs <adresse>`).
 
 ## Développement
 
-Le mode séparé reste disponible avec `npm run setup`, puis `npm run dev`.
-Ouvrir http://127.0.0.1:5173. Le backend écoute sur 3000. Le mode Compose
-s’utilise avec `npm run docker:up` et `npm run docker:down` sur le port 8080.
-Les données sont distinctes selon le mode.
+Le mode séparé reste disponible avec `npm run setup`, éventuellement
+`npm run db:seed` pour préremplir les dix comptes fictifs, puis `npm run dev`.
+Ouvrir http://127.0.0.1:5173 (le backend écoute sur 3000). Le mode Compose
+s’utilise avec `npm run docker:up` et `npm run docker:down` sur le port 8080 ;
+il tourne en `NODE_ENV=production` sur une base vierge (inscription directe ou
+exécution de `npm run test:e2e`). Les données sont distinctes selon le mode.
 
 ## Vérifier la base
 
@@ -97,10 +100,9 @@ publie les pages de `docs/` et cette référence ; il possède son propre lockfi
 hors workspaces. Le site démarre sur http://localhost:3001.
 Régénérer le contrat OpenAPI avec `npm run docs:publications`.
 
-`npm run audit:docs` conserve le rapport complet et applique l'exception limitée
-à l'avis braces jusqu'au 1er janvier 2027 à 00:00 (heure de Paris) exclu. Les nouvelles
-alertes hautes/critiques et l'expiration restent bloquantes. `npm run audit:docs:strict`
-exécute le contrôle sans exception. Voir [le suivi](docs/dependances.md).
+`npm run audit:docs` contrôle les dépendances du site documentaire et
+`npm run audit:docs:strict` exécute le contrôle sans exception. Voir
+[le suivi](docs/dependances.md).
 
 ## Organisation
 

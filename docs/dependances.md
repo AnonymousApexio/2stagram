@@ -118,7 +118,7 @@ aucun écart.
 Il restait alors 28 alertes hautes, toutes issues d'un seul avis :
 [GHSA-vfj7-8cjw-p6xm — braces](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm),
 affectant `braces` jusqu'à la 3.0.3, sans correctif publié. Il a été accepté
-temporairement par l'[amendement 0002](./amendement-0002.md). GitHub a retiré
+temporairement par l'amendement 0002. GitHub a retiré
 cet avis le 23 octobre 2026 et npm ne le signale plus : l'exception n'est plus
 utilisée par l'audit. Sa suppression du contrôle, des consignes et de
 l'amendement fera l'objet d'un changement distinct.

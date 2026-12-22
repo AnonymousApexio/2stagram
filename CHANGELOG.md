@@ -144,7 +144,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   causes, expiration automatique, tests et rapport npm complet. Ces avis sont
   corrigés ; l'acceptation est remplacée par celle de l'avis `braces`, sans
   correctif publié, jusqu'au 2027-01-01 à 00:00 (heure de Paris, borne exclue)
-  par l'[amendement 0002](docs/amendement-0002.md). Les vulnérabilités restent
+  par l'amendement 0002. Les vulnérabilités restent
   présentes ; voir le [suivi des dépendances](docs/dependances.md).
 
 [Unreleased]: https://github.com/AnonymousApexio/2stagram/compare/main...fix/consolider-prs

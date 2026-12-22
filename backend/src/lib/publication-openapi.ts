@@ -255,7 +255,7 @@ export function createPublicationOpenApi() {
       title: '2stagram — Publication',
       version: '1.0.0',
       description:
-        'Les routes de publication nécessitent une session valide. Voir docs/publication-integration.md.',
+        'Les routes de publication nécessitent une session valide. Voir docs/api/README.md.',
     },
     security: [{ sessionCookie: [] }],
     components: {
