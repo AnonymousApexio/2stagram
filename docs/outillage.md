@@ -54,7 +54,13 @@ Le `Dockerfile` multi-stage produit trois cibles :
   `/app/data`.
 
 Dans `compose.yaml`, les deux conteneurs tournent en lecture seule (`read_only`,
-`cap_drop: ALL`, `no-new-privileges:true`) avec volumes `db` et `media` séparés.
+`cap_drop: ALL`, `no-new-privileges:true`) avec volumes `db`, `media` et
+`backups` séparés. Les sauvegardes SQLite suivent `docs/db/tables-et-contraintes.md`
+(§6.4, `db.backup()` avec contrôle d'intégrité et rotation à 7 copies par défaut) :
+`npm run db:backup` / `npm run db:restore -- <fichier.db | --latest>` en local, ou
+`docker compose exec backend node scripts/db-backup.ts` (à planifier quotidiennement
+côté hôte, ex. cron) et `docker compose run --rm --no-deps backend node scripts/db-restore.ts --latest`
+après arrêt du service `backend`.
 En local, `npm run setup` génère un `.env` avec un `SESSION_SECRET` aléatoire.
 Pour le suivi de sécurité des dépendances, voir
 [dependances.md](./dependances.md).
