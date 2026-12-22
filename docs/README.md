@@ -3,9 +3,11 @@ slug: /
 title: Documentation de 2stagram
 ---
 
-Le dépôt contient actuellement un squelette, sans fonctionnalités métier.
+2stagram permet de publier des photos et des vidéos, de suivre les publications
+de ses amis et de les retrouver avec les hashtags. Le guide indique les parcours
+disponibles dans cette version de démonstration et leurs limites.
 
-- [Installation et utilisation du socle](./utilisation.md)
+- [Installation et parcours de démonstration](./utilisation.md)
 - [Workflow de l'équipe avec Codex](./equipe.md)
 - [Audit du squelette](./conformite.md)
 - [Règles applicables — amendement 0001](./amendement-0001.md)
