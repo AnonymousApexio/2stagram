@@ -170,4 +170,16 @@ describe('auth service', () => {
     ).rejects.toMatchObject({ code: 'AUTHENTICATION_FAILED' });
     expect(repository.updatePasswordHash).not.toHaveBeenCalled();
   });
+
+  it('should_include_avatar_url_when_user_has_avatar', () => {
+    const { service, repository } = createMocks();
+    vi.mocked(repository.findById).mockReturnValue(
+      buildUser({ avatarPath: 'avatars/1.webp' }),
+    );
+    expect(service.getCurrentUser(1)).toMatchObject({
+      id: 1,
+      username: 'AnaxAB',
+      avatarUrl: '/api/v1/users/AnaxAB/avatar',
+    });
+  });
 });

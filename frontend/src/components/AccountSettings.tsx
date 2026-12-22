@@ -8,6 +8,7 @@ import {
   passwordChangeSchema,
   avatarResponseSchema,
   MAX_AVATAR_BYTES,
+  type PublicUser,
 } from '@2stagram/shared';
 import { apiRequest, ApiError } from '../services/api-client';
 import type { OwnProfile } from '../services/profile-service';
@@ -92,19 +93,25 @@ export function AccountSettings({
       return 'Choisissez un fichier JPEG, PNG ou WebP de 2 Mio maximum.';
     const body = new FormData();
     body.set('avatar', photo);
-    await apiRequest('/profile/avatar', {
+    const uploaded = await apiRequest('/profile/avatar', {
       method: 'POST',
       body,
       schema: avatarResponseSchema,
     });
     setPhoto(undefined);
     form.reset();
+    client.setQueryData<PublicUser>(['auth', 'me'], (current) =>
+      current ? { ...current, avatarUrl: uploaded.avatarUrl } : current,
+    );
     await client.invalidateQueries({ queryKey: ['own-profile'] });
     refresh();
     return 'Photo enregistrée.';
   }
   async function clear() {
     await apiRequest('/profile/avatar', { method: 'DELETE' });
+    client.setQueryData<PublicUser>(['auth', 'me'], (current) =>
+      current ? { ...current, avatarUrl: undefined } : current,
+    );
     await client.invalidateQueries({ queryKey: ['own-profile'] });
     return 'Photo retirée.';
   }
