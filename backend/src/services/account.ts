@@ -4,6 +4,7 @@ import {
   deleteAccountSchema,
   passwordChangeSchema,
   avatarResponseSchema,
+  MAX_AVATAR_BYTES,
 } from '@2stagram/shared';
 import { fileTypeFromBuffer } from 'file-type';
 import type {
@@ -60,7 +61,10 @@ export function createAccountService(
         'UNSUPPORTED_MEDIA_TYPE',
         'Format refusé.',
       );
-    const stored = await media.store(file, signal);
+    const stored = await media.store(
+      { ...file, maxDimension: 512, maxBytes: MAX_AVATAR_BYTES },
+      signal,
+    );
     let result;
     try {
       signal.throwIfAborted();

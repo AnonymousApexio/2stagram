@@ -74,7 +74,7 @@ export function createPublicationStorageWorkflow(
     signal?: AbortSignal,
   ): Promise<StoredMedia> {
     signal?.throwIfAborted();
-    const result = await dependencies.processMedia(file);
+    const result = await dependencies.processMedia(file, signal);
     signal?.throwIfAborted();
     const key = `${dependencies.uuid()}.${result.extension}`;
     dependencies.repository.queueCleanup({

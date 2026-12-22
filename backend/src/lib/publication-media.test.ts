@@ -324,4 +324,49 @@ describe('Publication media policy', () => {
       },
     });
   });
+  it('should_reject_gif_with_too_many_frames', async () => {
+    const gif = await sharp(Buffer.from([255, 0, 0, 0, 255, 0]), {
+      raw: { width: 1, height: 2, pageHeight: 1, channels: 3 },
+    })
+      .gif()
+      .toBuffer();
+    const meta = await sharp(gif, { animated: true }).metadata();
+    vi.spyOn(sharp.prototype, 'metadata').mockResolvedValueOnce({
+      ...meta,
+      pages: 301,
+    });
+    await expect(processPublicationMedia(file(gif))).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_IMAGE',
+    });
+  });
+  it('should_downscale_and_enforce_max_bytes_when_avatar_options_are_set', async () => {
+    const big = await sharp({
+      create: { width: 800, height: 600, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    const resized = await processPublicationMedia({
+      ...file(big),
+      maxDimension: 512,
+      maxBytes: 2 * 1024 * 1024,
+    });
+    expect(resized.width).toBeLessThanOrEqual(512);
+    expect(resized.height).toBeLessThanOrEqual(512);
+    await expect(
+      processPublicationMedia({ ...file(big), maxDimension: 512, maxBytes: 1 }),
+    ).rejects.toMatchObject({ status: 413, code: 'BODY_TOO_LARGE' });
+  });
+  it('should_pass_end_of_options_and_abort_signal_to_exiftool', async () => {
+    const controller = new AbortController();
+    execFile.mockImplementationOnce((...[, args, options, done]) => {
+      expect(args.at(-2)).toBe('--');
+      expect(options.signal).toBe(controller.signal);
+      controller.abort();
+      done(Object.assign(new Error('aborted'), { name: 'AbortError' }), '', '');
+    });
+    await expect(
+      processPublicationMedia(file(mp4), controller.signal),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+  });
 });
