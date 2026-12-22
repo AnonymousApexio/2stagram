@@ -8,11 +8,51 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
-- Recherche et synchronisation des hashtags des publications (#33, #24).
+- Récupération du mot de passe par lien à usage unique valable dix minutes
+  (`POST /api/v1/auth/forgot-password` et `POST /api/v1/auth/reset-password`),
+  révocation atomique des sessions, boîte de démonstration locale opérateur et
+  adaptateur HTTPS configurable (#51).
+- Recherche unifiée des membres et hashtags depuis la barre d’accueil, liens
+  vers le profil depuis les publications, commentaires et notifications,
+  compteur global des messages non lus (`GET /api/v1/conversations/unread-count`),
+  onglets de profil (« Publications », « Enregistré », « Mes republications »)
+  et confirmation avant de quitter un groupe (#52).
+- Photo de profil, modification des identifiants et du mot de passe, fermeture
+  du compte avec anonymisation et révocation des sessions.
+- Recadrage, rotation, filtres et réglages d’image sur les publications.
+- Enregistrements privés et liste des repartages avec légende facultative.
+
+- Conversations privées et groupes, gestion des membres, transmission du rôle
+  de créateur, lecture explicite, suppression et pièces jointes protégées.
+- Actualisation par Socket.IO des conversations et des notifications.
+- Signalement des publications, commentaires et profils. Classement des
+  dossiers, avertissements, bannissements et levées de sanction.
+- Retrait d’un repartage par son auteur, sans supprimer l’original.
+- Liste privée des notifications, compteur et lecture individuelle.
+- Votes sur les publications et les commentaires avec compteurs partagés.
+
+- Acceptation, refus, annulation, retrait et blocage bilatéral (#44, #27).
+- Envoi des demandes avec notification unique et quota configurable (#44).
+- Listes paginées des amis, demandes et blocages (#44, #27).
+- Contrats des relations et contrôle des rôles des demandes (#44, #27).
+- Profil public et recherche de membres avec filtrage des accès (#30, #23).
+- Lecture et modification du profil de session (#30, #23).
+- Contrats du profil et pagination commune aux publications (#30, #23).
+- Recherche, tendances sur sept jours et pagination des publications par
+  hashtag avec synchronisation des légendes (#33, #24, #26).
+- Consultation du profil public sans coordonnées (#23, #30).
+- Galerie du profil avec pagination et accès selon la session (#23).
+- Recherche paginée de membres par début de pseudo (#23, #30).
+- Modification de la bio, de la visibilité et des invitations par le propriétaire (#23, #30).
+- Listes paginées des amis, demandes reçues, envois et blocages (#27, #44).
+- Gestion des demandes, retrait confirmé et blocages réversibles (#27, #44).
+- Actions relationnelles depuis la recherche, vérification des demandes croisées et reprise après limitation (#27, #44).
 - Gestion des publications avec stockage SQLite, contrôle de visibilité,
   traitement des médias et création idempotente (#65).
 - Installation reproductible des outils avec versions épinglées.
-- Contrats et règles de visibilité des commentaires et réactions (#32).
+- Création et lecture des commentaires et réponses, modification, suppression
+  et réactions (#32). Une réservation SQLite de 24 heures par membre évite
+  les doublons en cas de nouvel essai du même envoi (D65).
 - Points d'entrée minimaux React et Express.
 - Configurations Docker, nginx, CI, qualité et documentation.
 - Vérifications de démarrage HTTP et navigateur.
@@ -22,6 +62,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Variables de la charte graphique et composants de base du frontend :
   bouton, champ de formulaire, mise en page et états chargement, vide et
   erreur (#63).
+- Détail protégé et retrait des publications devenues privées (#26, #65).
+- Paramètres de visibilité des publications avec confirmation (#65, #86).
+- Suppression confirmée par l’auteur et gestion des conflits (#12, #65).
+- Création de publications avec reprise du même envoi (#22, #65).
+- Modification du média et de la légende réservée à l’auteur (#12, #65).
 - Fil paginé et actualisation des publications (#26, #65).
 - Client API commun (préfixe, cookie de session, en-tête CSRF, erreurs lues
   par code, redirection sur 401) et routage avec pages publiques, pages
@@ -39,7 +84,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   leur migration et leurs données dans le seed de développement (#61).
 - Tables de la modération et de l'idempotence (`reports`, `notifications`,
   `idempotency_reservations`), leur migration et leurs données dans le seed
-  de développement : le schéma compte les 23 tables de la documentation (#61).
+  de développement. Cette étape portait le schéma à 23 tables (#61).
 
 ### Modifié
 
@@ -61,6 +106,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Audit documentaire quotidien et génération limitée à 10 minutes en CI.
 
 ### Corrigé
+
+- Au retour dans le fil ou une galerie de hashtag, attendre la vérification
+  des droits avant de montrer les anciennes publications.
+
+- L’audit documentaire retrouve npm sous Windows quelle que soit la casse
+  de la variable d’environnement.
 
 - Seed de développement : les médias et la pièce jointe portent des noms UUID
   en `.webp`, comme le stockage des publications, et leurs images sont
@@ -93,7 +144,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   causes, expiration automatique, tests et rapport npm complet. Ces avis sont
   corrigés ; l'acceptation est remplacée par celle de l'avis `braces`, sans
   correctif publié, jusqu'au 2027-01-01 à 00:00 (heure de Paris, borne exclue)
-  par l'[amendement 0002](docs/amendement-0002.md). Les vulnérabilités restent
+  par l'amendement 0002. Les vulnérabilités restent
   présentes ; voir le [suivi des dépendances](docs/dependances.md).
 
 [Unreleased]: https://github.com/AnonymousApexio/2stagram/compare/main...fix/consolider-prs

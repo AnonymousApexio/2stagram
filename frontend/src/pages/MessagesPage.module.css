@@ -1,0 +1,131 @@
+.page {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: var(--font-lg);
+  margin: 0 0 var(--space-2);
+}
+.page h2 {
+  font-size: var(--font-md);
+  margin: 0;
+}
+.page p,
+.messages {
+  margin: 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+.panel,
+.messages,
+.messages li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.panel {
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.contact {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: var(--space-1);
+  cursor: pointer;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.stack,
+.row,
+.summary {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stack,
+.summary {
+  flex-direction: column;
+}
+.preview {
+  font-size: var(--font-sm);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.contact strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contact:hover,
+.contact[aria-pressed='true'] {
+  background: var(--color-bg);
+}
+.contact[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+.contact:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.badge {
+  margin-inline-start: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-success);
+  padding: var(--space-1);
+  color: var(--color-surface);
+  font-weight: var(--font-weight-bold);
+}
+.note,
+.page time {
+  font-size: var(--font-sm);
+}
+.messages {
+  list-style: none;
+  padding: 0;
+}
+.messages li {
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  max-width: 85%;
+}
+.messages p {
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.mine {
+  align-self: flex-end;
+  background: var(--color-primary-hover);
+  color: var(--color-surface);
+}
+.theirs {
+  align-self: flex-start;
+  background: var(--color-bg);
+}
+.page button {
+  min-height: var(--control-height);
+}
+@media (max-width: 42rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel:first-child {
+    max-height: 35vh;
+    overflow-y: auto;
+  }
+}

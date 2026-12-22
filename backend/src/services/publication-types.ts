@@ -1,6 +1,10 @@
+import type { createCollections } from '../repositories/post-collections.ts';
 import type { Readable } from 'node:stream';
 import type {
+  PhotoEdits,
+  Reshare,
   HashtagSearchResponse,
+  HashtagTrendingResponse,
   CursorPosition,
   Post,
   PostComment,
@@ -13,6 +17,7 @@ export type InputFile = {
   buffer: Buffer;
   originalName: string;
   claimedMimeType: string;
+  edits?: PhotoEdits;
 };
 export type ProcessedMedia = {
   buffer: Buffer;
@@ -28,6 +33,8 @@ export type StoredPost = Omit<Post, 'media' | 'userId' | 'publishedAt'> & {
   visibility: PublicationVisibility;
   media: StoredMedia;
 };
+export type FeedRecord =
+  StoredPost | { id: number; createdAt: string; frame: Reshare };
 export type NewStoredPost = Omit<StoredPost, 'id' | 'author'>;
 export type StoredComment = PostComment;
 export type CleanupJob = { key: string; notBefore: number };
@@ -49,9 +56,10 @@ export type ClaimResult =
   | { state: 'replay'; postId: number };
 export type PageQuery = { after?: CursorPosition; limit: number };
 export type FeedQuery = PageQuery & {
-  viewerId: string;
+  viewerId: string | null;
   friendIds: string[];
   user_id?: string;
+  hashtag?: string;
 };
 
 /** Synchronous SQLite adapter contract; mutations must be atomic and throw only before commit. */
@@ -60,6 +68,7 @@ export interface PublicationRepository {
     query: FeedQuery,
     prefix: string,
   ): HashtagSearchResponse['items'];
+  trending(now: Date, limit: number): HashtagTrendingResponse['items'];
   /**
    * Reads an account's saved publication visibility, defaulting to public
    * when the account has never changed this setting.
@@ -87,7 +96,15 @@ export interface PublicationRepository {
    *   position.
    * @returns Ordered accessible records; throws on query failure.
    */
-  list(query: FeedQuery): StoredPost[];
+  list(query: FeedQuery): FeedRecord[];
+  findFrame(id: number, viewer: string): Reshare | undefined;
+  collections: ReturnType<typeof createCollections>;
+  reshare(
+    userId: number,
+    source: number,
+    key: string,
+    caption?: string,
+  ): { postId: number; replayed: boolean };
   /**
    * Reads one post ascending comment page.
    * @param postId - Authorized target post UUID.

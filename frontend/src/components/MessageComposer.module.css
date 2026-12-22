@@ -1,0 +1,73 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.picker label {
+  flex-basis: auto;
+}
+.picker input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+}
+.picker input::file-selector-button {
+  min-height: var(--control-height);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding-inline: var(--space-1);
+  cursor: pointer;
+}
+.picker input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.media {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  max-height: 24rem;
+  object-fit: contain;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-1);
+  width: 100%;
+}
+.form label {
+  flex-basis: 100%;
+  font-weight: var(--font-weight-bold);
+}
+.form textarea {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 100%;
+  resize: vertical;
+  min-height: var(--control-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-field);
+  padding: var(--space-1);
+  color: var(--color-text);
+}
+.form textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.controls [role='alert'] {
+  color: var(--color-danger-hover);
+}

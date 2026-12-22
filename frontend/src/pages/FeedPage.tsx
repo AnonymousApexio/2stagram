@@ -1,3 +1,6 @@
+import { SavePost } from '../components/SavePost';
+import { ReshareButton } from '../components/ReshareButton';
+import shareStyles from '../components/Reshare.module.css';
 import { useEffect, useRef, useState } from 'react';
 import {
   infiniteQueryOptions,
@@ -7,6 +10,7 @@ import {
 
 import { Button } from '../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { PostVotes } from '../components/PostVotes';
 import { PostCard } from '../components/PostCard';
 import styles from '../components/Posts.module.css';
 
@@ -15,7 +19,7 @@ import { listPosts } from '../services/post-service';
 const feedOptions = infiniteQueryOptions({
   queryKey: ['posts', 'feed'],
   initialPageParam: null as string | null,
-  // Access to a post may have changed during a previous visit.
+  // Access to an original may have changed while its reshare was off screen.
   // Drop inactive pages and discard any unfinished read when leaving the feed.
   gcTime: 0,
   queryFn: async ({ pageParam, signal }) => {
@@ -91,7 +95,13 @@ export function FeedPage() {
         <EmptyState message="Aucune publication pour le moment." />
       )}
       {Array.from(posts.values(), (post) => (
-        <PostCard key={post.id} post={post} />
+        <PostCard key={post.id} post={post}>
+          <div className={shareStyles.toolbar}>
+            {post.media && <PostVotes postId={post.id} />}
+            <SavePost key={'save-' + post.id} post={post} />
+            <ReshareButton key={'share-' + post.id} post={post} />
+          </div>
+        </PostCard>
       ))}
       {feed.isFetchNextPageError ? (
         <ErrorState message="Impossible de charger la suite." onRetry={more} />

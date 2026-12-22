@@ -1,22 +1,69 @@
-.stack,
-.card,
-.byline {
+.detailPage {
+  width: 100%;
+  margin-inline: auto;
+  max-width: var(--content-width);
+}
+.body {
   display: flex;
   flex-direction: column;
   min-width: 0;
   gap: var(--space-1);
 }
-.stack {
-  width: 100%;
-  max-width: 41rem;
-  margin-inline: auto;
-  gap: var(--space-2);
+.detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+  min-width: 0;
 }
+.detail > .media {
+  background: var(--color-surface);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+}
+.stack,
+.center,
+.card,
+.panel,
+.byline,
+.visibility,
+.picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.center,
+.panel {
+  width: 100%;
+  margin-inline: auto;
+  max-width: var(--content-width);
+}
+.center {
+  max-width: 41rem;
+}
+.panel,
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  padding: clamp(var(--space-2), 3vw, var(--space-4));
+}
+.card {
   padding: var(--space-2);
+  gap: var(--space-1);
+}
+.stack h1,
+.center h1,
+.panel h1,
+.caption {
+  margin: 0;
+}
+.stack h1,
+.center h1,
+.panel h1 {
+  font-size: var(--font-lg);
 }
 .row {
   display: flex;
@@ -29,7 +76,9 @@
   gap: 0;
   flex: 1 1 8rem;
 }
-.byline time {
+.byline time,
+.count,
+.picker small {
   font-size: var(--font-sm);
   color: var(--color-text-muted);
 }
@@ -52,30 +101,133 @@
   background: var(--color-field);
   border-radius: var(--radius);
 }
-.stack h1,
-.caption {
-  margin: 0;
-  font-size: var(--font-lg);
-}
 .caption {
   white-space: pre-wrap;
   line-height: 1.45;
-  font-size: var(--font-base);
 }
-.stack a {
+.stack a,
+.center a,
+.panel a {
   color: var(--color-primary);
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
+  text-underline-offset: 0.2em;
 }
-.stack a:hover {
+.stack a:hover,
+.center a:hover,
+.panel a:hover {
   color: var(--color-primary-hover);
 }
-.stack :focus-visible {
+.stack :focus-visible,
+.center :focus-visible,
+.panel :focus-visible,
+.picker:focus-within {
   outline: none;
   box-shadow: var(--focus-ring);
   border-radius: var(--radius);
 }
-.stack button {
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.picker,
+.panel textarea {
+  background: var(--color-field);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+.picker {
+  border-style: dashed;
+  position: relative;
+  text-align: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 9rem;
+}
+.picker:hover {
+  border-color: var(--color-primary);
+}
+.picker input {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.panel textarea {
+  resize: vertical;
+  min-height: 8rem;
+  color: var(--color-text);
+}
+.count {
+  text-align: end;
+}
+.error {
+  color: var(--color-danger-hover);
+}
+.error:empty {
+  display: none;
+}
+.visibility {
+  padding: var(--space-2);
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  gap: 0;
+}
+.panel .row button {
+  flex: 1;
+}
+.stack button,
+.center button,
+.panel button {
   min-height: var(--control-height);
+}
+.row a {
+  min-width: var(--control-height);
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-primary);
+}
+.row a:hover {
+  color: var(--color-primary-hover);
+}
+.row a:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.caption a {
+  display: inline-block;
+  max-width: 100%;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  line-height: var(--control-height);
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.caption a:hover {
+  text-decoration: underline;
+}
+
+.original {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+.original:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

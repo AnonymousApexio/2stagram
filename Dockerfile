@@ -10,7 +10,7 @@ COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
 COPY shared/package.json shared/package.json
 COPY scripts/prepare-hooks.ts scripts/prepare-hooks.ts
-RUN npm ci --no-fund
+RUN npm ci --no-audit --no-fund
 
 FROM dependencies AS build
 COPY . .
@@ -24,7 +24,7 @@ COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
 COPY shared/package.json shared/package.json
 COPY scripts/prepare-hooks.ts scripts/prepare-hooks.ts
-RUN npm ci --omit=dev --workspace @2stagram/backend --workspace @2stagram/shared --no-fund
+RUN npm ci --no-audit --omit=dev --workspace @2stagram/backend --workspace @2stagram/shared --no-fund
 
 FROM node:24-bookworm-slim AS backend
 WORKDIR /app
@@ -45,3 +45,18 @@ COPY --from=build /app/frontend/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]
+
+# Self-contained image for the local demonstration, served by one Node process.
+FROM backend AS demo
+ENV NODE_ENV=development DEMO_CONTAINER=1 DEMO_PORT=4173
+COPY --from=build --chown=node:node /app/frontend/dist ./frontend/dist
+COPY --from=build --chown=node:node /app/node_modules/@faker-js/faker ./node_modules/@faker-js/faker
+COPY --from=build --chown=node:node /app/scripts/start.ts /app/scripts/demo-mail.ts /app/scripts/boite-demo.mjs ./scripts/
+COPY --from=build --chown=node:node /app/package.json ./package.json
+USER root
+RUN mkdir -p /app/data && chown node:node /app/data
+USER node
+VOLUME ["/app/data"]
+EXPOSE 4173
+HEALTHCHECK --interval=10s --timeout=4s --start-period=15s --retries=3 CMD node -e "require('node:http').get({host:'127.0.0.1',port:process.env.DEMO_PORT,path:'/'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+CMD ["node", "scripts/start.ts"]

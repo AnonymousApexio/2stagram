@@ -128,3 +128,31 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText('Pseudo')).toHaveProperty('value', 'Python');
   });
 });
+
+it('should_refuse_an_invalid_optional_phone_without_a_request', async () => {
+  renderApp('/inscription');
+  fill({ phone: '012' });
+  submit();
+  await screen.findByText(/Numéro invalide/);
+  expect(requestsTo('/auth/register')).toHaveLength(0);
+});
+it.each([undefined, { 'Retry-After': '30' }])(
+  'should_block_another_registration_after_a_rate_limit_%j',
+  async (headers) => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(429, { code: 'RATE_LIMITED' }, headers),
+    );
+    renderApp('/inscription');
+    fill({});
+    submit();
+    await screen.findByRole('alert');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'S’inscrire' })).toHaveProperty(
+        'disabled',
+        true,
+      ),
+    );
+    submit();
+    expect(requestsTo('/auth/register')).toHaveLength(1);
+  },
+);

@@ -28,7 +28,7 @@
 }
 
 .small {
-  min-height: var(--control-height-sm);
+  min-height: var(--control-height);
   font-size: var(--font-sm);
 }
 

@@ -1,42 +1,40 @@
-import { randomUUID } from 'node:crypto';
+import { join } from './members.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('should_serve_a_clean_mp4_when_a_new_member_publishes', async ({
   page,
 }) => {
-  const username = 'test' + randomUUID().replaceAll('-', '').slice(0, 12);
-  const password = randomUUID();
-  await page.goto('/inscription');
-  await page.getByLabel('Pseudo', { exact: true }).fill(username);
-  await page.getByLabel('Adresse e-mail').fill(username + '@example.test');
-  await page.getByLabel('Mot de passe').fill(password);
-  await page.getByRole('button', { name: 'S’inscrire' }).click();
-  await expect(
-    page.getByText('Compte créé. Vous pouvez vous connecter.'),
-  ).toBeVisible();
-
-  await page.getByLabel('Pseudo, e-mail ou téléphone').fill(username);
-  await page.getByLabel('Mot de passe').fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByText('Bonjour ' + username + '.')).toBeVisible();
-
-  // Share the browser session with the publication API until the editor ships.
+  const username = await join(page);
+  await page.getByRole('link', { name: 'Mon profil', exact: true }).click();
+  await page.getByRole('link', { name: 'Modifier mon profil' }).click();
+  await page.locator('#bio').fill('Voyage en montagne');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Profil enregistré.')).toBeVisible();
+  await page.getByRole('link', { name: 'Membres', exact: true }).click();
+  await page.getByLabel('Début du pseudo').fill(username);
+  await page.getByRole('button', { name: 'Rechercher' }).click();
+  await expect(page.getByText('Aucun membre', { exact: false })).toBeVisible();
   const source = await readFile(
     new URL('../fixtures/metadata.mp4', import.meta.url),
   );
   const title = '2stagram-mp4-test';
   expect(source.includes(title)).toBe(true);
-  const created = await page.request.post('/api/v1/posts', {
-    headers: {
-      Origin: new URL(page.url()).origin,
-      'X-CSRF-Protection': '1',
-      'Idempotency-Key': randomUUID(),
-    },
-    multipart: {
-      file: { name: 'metadata.mp4', mimeType: 'video/mp4', buffer: source },
-    },
+  await page.getByRole('link', { name: 'Publier', exact: true }).click();
+  await page.getByLabel('Média', { exact: true }).setInputFiles({
+    name: 'metadata.mp4',
+    mimeType: 'video/mp4',
+    buffer: source,
   });
+  const caption = 'Balade #été' + username;
+  await page.locator('#caption').fill(caption);
+  const sent = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith('/api/v1/posts'),
+  );
+  await page.getByRole('button', { name: 'Publier', exact: true }).click();
+  const created = await sent;
   expect(created.status()).toBe(201);
   const post = await created.json();
   const path = '/api/v1/posts/' + post.id + '/media';
@@ -53,7 +51,39 @@ test('should_serve_a_clean_mp4_when_a_new_member_publishes', async ({
   expect(end).toBeGreaterThan(start + 4);
   expect(cleaned.includes(source.subarray(start, end))).toBe(true);
 
+  const hashtag = '#été' + username;
+  await page
+    .getByRole('article')
+    .filter({ hasText: username })
+    .getByRole('link', { name: hashtag, exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: hashtag })).toBeVisible();
+  await page
+    .getByRole('link', { name: 'Voir la publication de ' + username })
+    .click();
+  await page.getByRole('link', { name: 'Modifier', exact: true }).click();
+  await page.locator('#caption').fill('Description mise à jour');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(
+    page.getByText('Description mise à jour', { exact: true }).first(),
+  ).toBeVisible();
+  await page.goto('/publications/' + post.id);
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+  expect((await page.request.get(path)).status()).toBe(404);
+
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/connexion$/);
   expect((await page.request.get(path)).status()).toBe(401);
+  await page.goto('/profil/' + username);
+  await expect(page.getByText('Voyage en montagne')).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Modifier mon profil' }),
+  ).toHaveCount(0);
+  const profile = await page.request.get('/api/v1/users/' + username);
+  expect(profile.status()).toBe(200);
+  const data = await profile.json();
+  expect(data).not.toHaveProperty('email');
+  expect(data).not.toHaveProperty('phone');
 });

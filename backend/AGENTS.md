@@ -117,8 +117,8 @@ partagé ; réseau/BDD/horloge/aléatoire simulés en unitaire. Intégration sur
 ressources de test isolées, jamais sur des données réelles.
 Vérifier qu'en retirant le contrôle de permissions le test échouerait.
 
-Appliquer ../docs/revue-pr.md. Signaler les revues sécurité (responsable technique et Scrum Master),
+Signaler les revues sécurité (responsable technique et Scrum Master),
 BDD (le responsable BDD), infrastructure (le responsable DevOps) si concernées.
 Une nouvelle route seule ne déclenche pas les E2E ; évaluer son impact selon
-../docs/outillage.md et l'amendement 0001. Les tests HTTP adaptés restent requis.
+../docs/outillage.md. Les tests HTTP adaptés restent requis.
 Ne pas annoncer une feature terminée si validation, tests ou revue manquent.

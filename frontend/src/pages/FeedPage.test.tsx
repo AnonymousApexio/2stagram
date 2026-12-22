@@ -34,6 +34,7 @@ const other = {
 };
 const api = vi.fn<typeof fetch>();
 
+const detail = '/publications/3';
 const empty = { items: [], nextCursor: null };
 
 function reply(body: unknown, status = 200) {
@@ -42,9 +43,20 @@ function reply(body: unknown, status = 200) {
 beforeEach(() => {
   api.mockReset();
   vi.stubGlobal('fetch', (url: string) =>
-    url === '/api/v1/auth/me'
-      ? Promise.resolve(jsonResponse(200, ACCOUNT))
-      : api(url),
+    url.endsWith('/reaction')
+      ? Promise.resolve(
+          Response.json({ likeCount: 0, dislikeCount: 0, myReaction: null }),
+        )
+      : url === '/api/v1/notifications/unread-count' ||
+          url === '/api/v1/conversations/unread-count'
+        ? Promise.resolve(Response.json({ unreadCount: 0 }))
+        : url.startsWith('/api/v1/posts/3/comments?')
+          ? Promise.resolve(Response.json({ items: [], nextCursor: null }))
+          : url === '/api/v1/hashtags/trending?limit=8'
+            ? Promise.resolve(jsonResponse(200, { items: [] }))
+            : url === '/api/v1/auth/me'
+              ? Promise.resolve(jsonResponse(200, ACCOUNT))
+              : api(url),
   );
 });
 afterEach(() => {
@@ -83,11 +95,20 @@ it('should_stop_auto_loading_when_pagination_fails_until_manual_retry', async ()
   vi.stubGlobal(
     'IntersectionObserver',
     class {
+      private readonly signal: (visible: boolean) => void;
+      private pagination = false;
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-        notify = (visible) => callback([{ isIntersecting: visible }]);
+        this.signal = (visible) => callback([{ isIntersecting: visible }]);
       }
-      observe = observe;
-      disconnect = disconnect;
+      observe(target: Element) {
+        if (!target.textContent?.includes('Voir plus')) return;
+        this.pagination = true;
+        notify = this.signal;
+        observe(target);
+      }
+      disconnect() {
+        if (this.pagination) disconnect();
+      }
     },
   );
   reply({ items: [post], nextCursor: 'suite' });
@@ -157,7 +178,111 @@ it('should_retry_when_initial_feed_fails', async () => {
     'VIDEO',
   );
 });
+it('should_avoid_request_when_post_id_is_invalid', async () => {
+  mount('/publications/0');
+  await screen.findByText(/indisponible/);
+  expect(api).not.toHaveBeenCalled();
+});
+it('should_retry_when_detail_is_unavailable_temporarily', async () => {
+  reply({}, 500);
+  mount(detail);
+  reply({
+    post: {
+      ...post,
+      media: { ...media, mimeType: 'video/mp4' },
+      author: { ...post.author, avatarUrl: '/avatar' },
+    },
+  });
+  await click('Réessayer');
+  expect((await screen.findByLabelText('Publication de Alice')).tagName).toBe(
+    'VIDEO',
+  );
+});
 
+it('should_hide_revoked_media_when_returning_to_the_feed', async () => {
+  reply({ items: [post], nextCursor: null });
+  mount('/');
+  reply({}, 404);
+  fireEvent.click(
+    await screen.findByRole('link', { name: /Voir la publication/ }),
+  );
+  await screen.findByText(/indisponible/);
+  reply({}, 503);
+  fireEvent.click(screen.getByText('Retour au fil'));
+  await screen.findByText(/Impossible de charger le fil/);
+  expect(screen.queryByText('Bonsoir')).toBeNull();
+});
+const frame = {
+  ...other,
+  author: { ...other.author, id: 8, username: 'Bob' },
+  userId: 8,
+  caption: null,
+  media: null,
+  sourcePostId: post.id,
+  rootPostId: post.id,
+  source: { id: post.id, author: post.author, caption: post.caption },
+  root: post,
+};
+
+it.each([200, 404])(
+  'should_hide_previous_source_while_reopening_feed_after_detail_status_%i',
+  async (status) => {
+    reply({ items: [post, frame], nextCursor: null });
+    const router = mount('/');
+    await screen.findByText('Voir la publication d’origine');
+    reply(status === 200 ? { post: frame } : {}, status);
+    fireEvent.click(
+      screen.getByRole('link', {
+        name:
+          status === 200
+            ? 'Voir la publication de Bob'
+            : 'Voir la publication de Alice',
+      }),
+    );
+    await screen.findByText(
+      status === 200 ? 'Publication' : 'Cette publication est indisponible.',
+    );
+    if (status === 200)
+      await screen.findByText('Voir la publication d’origine');
+    let finish!: (r: Response) => void;
+    api.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByText('Retour au fil'));
+    await screen.findByRole('heading', { name: 'Accueil' });
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(3));
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryAllByText('Bonsoir')).toHaveLength(0);
+    expect(screen.queryByText('Voir la publication d’origine')).toBeNull();
+    expect(screen.queryAllByRole('img')).toHaveLength(0);
+    finish(
+      jsonResponse(200, {
+        items: [{ ...frame, root: null, source: null }],
+        nextCursor: null,
+      }),
+    );
+    await screen.findByText('Publication indisponible');
+    expect(screen.queryByText('Voir la publication d’origine')).toBeNull();
+    expect(screen.queryByText('Bonsoir')).toBeNull();
+  },
+);
+it('should_not_restore_cached_sources_when_feed_revalidation_fails', async () => {
+  reply({ items: [frame], nextCursor: null });
+  mount('/');
+  await screen.findByText('Voir la publication d’origine');
+  reply({ post: frame });
+  fireEvent.click(screen.getByText('Voir le détail'));
+  await screen.findByRole('heading', { name: 'Publication' });
+  await screen.findByText('Voir la publication d’origine');
+  reply({}, 503);
+  fireEvent.click(screen.getByText('Retour au fil'));
+  await screen.findByText(/Impossible de charger le fil/);
+  expect(screen.queryByText('Bonsoir')).toBeNull();
+  expect(screen.queryByText('Voir la publication d’origine')).toBeNull();
+  expect(screen.queryByRole('img')).toBeNull();
+});
 it.each([200, 503])(
   'should_hide_previous_posts_when_returning_before_status_%i',
   async (status) => {

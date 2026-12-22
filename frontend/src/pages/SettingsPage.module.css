@@ -1,0 +1,53 @@
+.card {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-2);
+}
+.card h1,
+.card h2,
+.card p {
+  margin: 0;
+}
+.card h1 {
+  font-size: var(--font-lg);
+}
+.card h2 {
+  font-size: var(--font-md);
+}
+.card p {
+  line-height: 1.5;
+}
+.card a {
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  min-height: var(--control-height);
+}
+.card [role='alert'] {
+  color: var(--color-danger);
+}
+.card [role='status'] {
+  color: var(--color-success);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  background: var(--color-field);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+.confirm p,
+.confirm strong {
+  flex-basis: 100%;
+}
+.confirm button {
+  flex: 1;
+}

@@ -63,7 +63,6 @@ Ne pas déclarer conforme un écran à une charte qui n'a pas été fournie.
   y compris profils et compteurs. L'état local reste dans React ; Zustand sert
   uniquement à l'état client partagé qui le nécessite. Les événements serveur
   mettent à jour ou invalident Query. Aucun store n'est créé par anticipation.
-  Arbitrage applicable : ../docs/amendement-0001.md, sans nouvel accord à demander.
 - Formulaires react-hook-form + resolver Zod. Pour tout écran connecté au serveur :
   chargement, vide, erreur, succès. Gérer envoi en cours, erreur et nouvelle
   tentative sans double soumission.
@@ -84,7 +83,7 @@ Ne pas déclarer conforme un écran à une charte qui n'a pas été fournie.
   le contrat ; règles de filtres et de présentation dans le CSS Module.
   À l'intégration de l'éditeur, adapter le lint uniquement pour ce composant et
   ces propriétés, avec vérification des bornes. Aucun assouplissement général.
-  Des préréglages utilisent des classes. Voir ../docs/amendement-0001.md §3.
+  Des préréglages utilisent des classes.
 - Couleurs, espacements, typographies et états hover/focus pris dans les tokens.
   Ne pas inventer la charte. Mobile d'abord, Flexbox/Grid, dimensions fluides
   (%, fr, min(), max(), clamp()), polices en rem.

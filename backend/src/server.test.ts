@@ -27,7 +27,9 @@ beforeEach(() => {
   );
   app = express();
   server = createServer(app);
-  vi.mocked(createApp).mockReturnValue(app);
+  vi.mocked(createApp).mockReturnValue(
+    Object.assign(app, { attachLiveUpdates: () => vi.fn() }),
+  );
   vi.spyOn(app, 'listen').mockReturnValue(server);
 });
 

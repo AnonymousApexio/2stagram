@@ -1,3 +1,4 @@
+import { purgeExpiredReservations } from '../repositories/reservation-cleanup.ts';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import pino from 'pino';
@@ -38,7 +39,11 @@ export function createPublicationRuntime(options: {
     ) => logger.error(event),
   };
   const service = createPublicationService(dependencies);
-  if (options.startCleanup) startMediaCleanup(service.cleanup, logger);
+  if (options.startCleanup)
+    startPublicationCleanup(async () => {
+      await service.cleanup();
+      purgeExpiredReservations(options.database, now());
+    }, logger);
   return {
     dependencies,
     service,
@@ -57,7 +62,10 @@ export function createPublicationRuntime(options: {
   };
 }
 
-function startMediaCleanup(cleanup: () => Promise<void>, logger: pino.Logger) {
+function startPublicationCleanup(
+  cleanup: () => Promise<void>,
+  logger: pino.Logger,
+) {
   // Schedule the next attempt only after the previous run has completed.
   async function run() {
     try {

@@ -118,7 +118,7 @@ aucun écart.
 Il restait alors 28 alertes hautes, toutes issues d'un seul avis :
 [GHSA-vfj7-8cjw-p6xm — braces](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm),
 affectant `braces` jusqu'à la 3.0.3, sans correctif publié. Il a été accepté
-temporairement par l'[amendement 0002](./amendement-0002.md). GitHub a retiré
+temporairement par l'amendement 0002. GitHub a retiré
 cet avis le 23 octobre 2026 et npm ne le signale plus : l'exception n'est plus
 utilisée par l'audit. Sa suppression du contrôle, des consignes et de
 l'amendement fera l'objet d'un changement distinct.
@@ -163,6 +163,14 @@ jusqu'à 0.8.2
 [GHSA-pgmr-8h6h-x8vv](https://github.com/advisories/GHSA-pgmr-8h6h-x8vv)).
 L'override passe à 0.8.3. Les deux audits documentaires, strict compris, et le
 build du site passent.
+
+Contrôle du 22 décembre 2026 : l'avis haut `parse5`
+([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84))
+touche `jsdom` (tests) et `cheerio` / `hast-util-raw` (documentation). À la
+racine, `parse5` passe en 8.1.1 par mise à jour compatible ; côté `docs-site`,
+un override fixe `parse5` à 8.1.1, à retirer dès que les dépendances amont
+adopteront une version corrigée. `audit:dependencies`, `audit:docs` (0 blocage)
+et `docs:site` passent.
 
 ## Acceptation temporaire — amendement 0002
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24.15.0 <25",
+    "node": ">=24.15.0 <25 || >=26 <27",
     "npm": ">=11 <13"
   },
   "workspaces": [
@@ -15,8 +15,9 @@
   "scripts": {
     "setup": "node scripts/setup.ts",
     "prepare": "node scripts/prepare-hooks.ts",
-    "start": "docker compose up --build",
-    "stop": "docker compose down",
+    "start": "npm run build && node scripts/start.ts",
+    "docker:up": "npm run setup && docker compose up --build",
+    "docker:down": "docker compose down",
     "dev": "npm run build:shared && node scripts/dev.ts",
     "dev:backend": "npm run build:shared && npm run dev -w @2stagram/backend",
     "dev:frontend": "npm run build:shared && npm run dev -w @2stagram/frontend",
