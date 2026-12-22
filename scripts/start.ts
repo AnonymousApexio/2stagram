@@ -23,9 +23,11 @@ const mediaDirectory = join(data, 'media');
 mkdirSync(mediaDirectory, { recursive: true });
 const db = openDatabase(join(data, '2stagram.sqlite'));
 migrateDatabase(db);
+const isDevelopment =
+  !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
 const row = db.prepare('select count(*) as total from users').get();
 if (
-  process.env.NODE_ENV !== 'production' &&
+  isDevelopment &&
   process.env.DEMO_DATA !== '0' &&
   row &&
   typeof row === 'object' &&
@@ -56,10 +58,16 @@ site.use((req, res, next) => {
     return;
   }
   if (req.headers.host === 'localhost:' + port) {
-    res.redirect(307, origin + req.originalUrl);
+    res.redirect(307, origin + '/');
     return;
   }
-  res.set('X-Content-Type-Options', 'nosniff');
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Content-Security-Policy':
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  });
   next();
 });
 site.use(express.static(dist));
@@ -68,9 +76,7 @@ site.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
 });
 const delivery = configuredSender(process.env);
 const mailbox =
-  !delivery &&
-  process.env.NODE_ENV !== 'production' &&
-  process.env.DEMO_MAIL !== '0'
+  !delivery && isDevelopment && process.env.DEMO_MAIL !== '0'
     ? await demoMailbox(data, origin)
     : undefined;
 const api = createApp({

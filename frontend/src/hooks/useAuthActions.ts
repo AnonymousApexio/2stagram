@@ -11,6 +11,7 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: login,
+    gcTime: 0,
     onSuccess: (user) => {
       // A previous session may have expired while the login form was open.
       queryClient.clear();
@@ -24,7 +25,7 @@ export function useLogin() {
  * @returns The TanStack Query mutation of `POST /auth/register`.
  */
 export function useRegister() {
-  return useMutation({ mutationFn: register });
+  return useMutation({ mutationFn: register, gcTime: 0 });
 }
 
 /**

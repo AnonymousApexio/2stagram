@@ -72,18 +72,32 @@ export interface AppOptions {
   rateLimitWindowMs?: number;
 }
 
+const WEAK_SECRETS = new Set(['changeme', '2stagram-development-only']);
+
 function sessionSettings(options: AppOptions) {
   const production = process.env.NODE_ENV === 'production';
   const port = process.env.LOCAL_WEB_PORT;
+  const rawTrustProxy = process.env.TRUST_PROXY?.trim() || undefined;
   const origin = options.allowedOrigin ?? process.env.CORS_ORIGIN;
   const sessionSecret = options.sessionSecret ?? process.env.SESSION_SECRET;
-  if (production && !sessionSecret)
-    throw new Error('SESSION_SECRET is required');
+  if (
+    production &&
+    (!sessionSecret ||
+      sessionSecret.length < 24 ||
+      WEAK_SECRETS.has(sessionSecret))
+  )
+    throw new Error('SESSION_SECRET is required (24 characters minimum)');
   if (
     port &&
     (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
   ) {
     throw new Error('Invalid LOCAL_WEB_PORT');
+  }
+  if (
+    rawTrustProxy !== undefined &&
+    (!/^\d+$/.test(rawTrustProxy) || Number(rawTrustProxy) > 5)
+  ) {
+    throw new Error('Invalid TRUST_PROXY');
   }
   // Compose exposes only the loopback interface. Other deployments require TLS.
   const localHttp = !!port && !origin;
@@ -96,7 +110,8 @@ function sessionSettings(options: AppOptions) {
     allowedOrigin: origin || (production && !localHttp ? [] : localOrigins),
     sessionSecret: sessionSecret ?? '2stagram-development-only',
     cookieSecure: options.cookieSecure ?? (production && !localHttp),
-    behindProxy: !!port,
+    trustProxyHops:
+      rawTrustProxy !== undefined ? Number(rawTrustProxy) : port ? 1 : 0,
   };
 }
 
@@ -173,13 +188,19 @@ function resolveDatabase(provided?: Database.Database): Database.Database {
  * @returns An application independent from its listening port for testing.
  */
 export function createApp(options: AppOptions = {}) {
-  const { allowedOrigin, sessionSecret, cookieSecure, behindProxy } =
+  const { allowedOrigin, sessionSecret, cookieSecure, trustProxyHops } =
     sessionSettings(options);
   const database = resolveDatabase(options.database);
   const app = express();
-  if (behindProxy) app.set('trust proxy', 1);
+  if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts: cookieSecure ? undefined : false,
+    }),
+  );
   app.use(
     cors({
       origin: allowedOrigin,
@@ -209,6 +230,7 @@ export function createApp(options: AppOptions = {}) {
     sessions,
     [allowedOrigin].flat(),
   );
+  app.use('/api/v1', createPublicationHttpLogger(options.logDestination));
   app.use('/api/v1', observe);
 
   const userRepository = createUserRepository(database);
@@ -243,7 +265,6 @@ export function createApp(options: AppOptions = {}) {
     });
   app.use(
     '/api/v1/hashtags',
-    createPublicationHttpLogger(options.logDestination),
     createPublicationRouter(publications, 'hashtags'),
   );
   app.use(
@@ -252,14 +273,9 @@ export function createApp(options: AppOptions = {}) {
   );
   app.use(
     '/api/v1/posts',
-    createPublicationHttpLogger(options.logDestination),
     createPublicationRouter(publications, {
       reactions: createPostReactions(database, publications.dependencies.now),
     }),
-  );
-  app.use(
-    '/api/v1/users/me/publication-settings',
-    createPublicationHttpLogger(options.logDestination),
   );
   app.use('/api/v1/users', createPublicationSettingRouter(publications));
   app.use(

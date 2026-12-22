@@ -17,6 +17,7 @@ export function createPublicationHttpLogger(destination?: DestinationStream) {
       'req.headers.cookie',
       'req.headers.authorization',
       'req.headers["x-csrf-protection"]',
+      'res.headers["set-cookie"]',
     ],
   };
   const logger = destination ? pino(options, destination) : pino(options);

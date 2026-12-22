@@ -40,7 +40,10 @@ export function LoginPage() {
   const onSubmit = handleSubmit((values) => {
     loginMutation.mutate(values, {
       onSuccess: () => {
-        void navigate(state.from?.pathname ?? '/', { replace: true });
+        const from = state.from?.pathname;
+        const target =
+          typeof from === 'string' && /^\/(?!\/|\\)/.test(from) ? from : '/';
+        void navigate(target, { replace: true });
       },
       onError: (error) => {
         if (error instanceof ApiError && error.code === 'RATE_LIMITED') {

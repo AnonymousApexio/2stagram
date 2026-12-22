@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -48,11 +48,12 @@ export async function demoMailbox(data: string, origin: string) {
   const address = channel.address();
   if (!address || typeof address === 'string')
     throw new Error('Boîte locale indisponible.');
-  writeFileSync(
-    join(data, '.mailbox'),
-    JSON.stringify({ port: address.port, secret }),
-    { mode: 0o600 },
-  );
+  const mailboxFile = join(data, '.mailbox');
+  rmSync(mailboxFile, { force: true });
+  writeFileSync(mailboxFile, JSON.stringify({ port: address.port, secret }), {
+    flag: 'wx',
+    mode: 0o600,
+  });
   channel.unref();
   const timer = setInterval(purge, 60000);
   timer.unref();
@@ -70,6 +71,7 @@ export async function demoMailbox(data: string, origin: string) {
       clearInterval(timer);
       inbox.clear();
       channel.close();
+      rmSync(mailboxFile, { force: true });
     },
   };
 }

@@ -1,5 +1,14 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { appRoutes } from '../router';
 import {
   ACCOUNT,
   fetchMock,
@@ -129,5 +138,36 @@ describe('LoginPage', () => {
     ).toBeDefined();
     expect(router.state.location.pathname).toBe('/connexion');
     expect(requestsTo('/auth/logout')).toHaveLength(1);
+  });
+
+  it('should_ignore_external_redirect_paths_after_login', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, ACCOUNT));
+    const router = renderApp('/connexion', {
+      from: { pathname: '//evil.example/phish' },
+    });
+    fill('Python', 'motdepasse-assez-long');
+    fireEvent.click(submitButton());
+    expect(await screen.findByText('Bonjour Python.')).toBeDefined();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('should_purge_non_auth_cache_when_require_auth_receives_401', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(401, { code: 'AUTHENTICATION_FAILED', message: 'Non.' }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 }, mutations: { retry: 0 } },
+    });
+    client.setQueryData(['private-messages', 7], { items: ['secret'] });
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/'] });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/connexion'),
+    );
+    expect(client.getQueryData(['private-messages', 7])).toBeUndefined();
   });
 });

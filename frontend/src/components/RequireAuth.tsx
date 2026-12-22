@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { ApiError } from '../services/api-client';
@@ -14,7 +16,16 @@ export const LOGIN_PATH = '/connexion';
  */
 export function RequireAuth() {
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { isPending, error, refetch } = useCurrentUser();
+  const unauthorized = error instanceof ApiError && error.status === 401;
+  useEffect(() => {
+    if (unauthorized) {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
+    }
+  }, [unauthorized, queryClient]);
   if (isPending) {
     return (
       <PageLayout>
@@ -22,7 +33,7 @@ export function RequireAuth() {
       </PageLayout>
     );
   }
-  if (error instanceof ApiError && error.status === 401) {
+  if (unauthorized) {
     return <Navigate to={LOGIN_PATH} replace state={{ from: location }} />;
   }
   if (error) {
