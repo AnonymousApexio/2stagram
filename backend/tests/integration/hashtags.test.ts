@@ -2,8 +2,12 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.ts';
 import { createPublicationRepository } from '../../src/repositories/publication-repository.ts';
-import { fixture, OWNER } from '../support/publication-fixture.ts';
-import { createTestDatabase, insertTwoUsers } from './database-helpers.ts';
+import { fixture, OWNER, NOW } from '../support/publication-fixture.ts';
+import {
+  createTestDatabase,
+  insertTwoUsers,
+  insertValid,
+} from './database-helpers.ts';
 
 let db: ReturnType<typeof createTestDatabase>;
 let app: ReturnType<typeof createApp>;
@@ -64,14 +68,20 @@ function edit(version: number, caption: string | null) {
     .send({ caption });
 }
 it('should_reject_when_query_is_invalid', async () => {
-  await request(app)
-    .get(base + 'search?q=x')
-    .expect(401);
+  for (const path of ['search?q=x', 'trending', 'x/posts'])
+    await request(app)
+      .get(base + path)
+      .expect(401);
   for (const path of [
     'search',
     'search?q=',
     'search?q=%23',
     'search?q=' + 'a'.repeat(101),
+    'x/posts?cursor=bad',
+    'x/posts?userId=1',
+    '_/posts',
+    '%23x/posts',
+    'trending?limit=0',
     'search?q=x&limit=51',
   ])
     await read(path).expect(400);
@@ -88,6 +98,43 @@ it('should_match_literals_when_searching', async () => {
   await read('search?q=photo&limit=1').expect(200, {
     items: [{ name: 'photo_album' }],
   });
+});
+it('should_filter_when_paging_posts', async () => {
+  const a = await send('#été').expect(201);
+  const b = await send('#été', 2).expect(201);
+  await send('#autre').expect(201);
+  db.prepare("UPDATE users SET post_visibility='friends' WHERE id=2").run();
+  const path = '%C3%89t%C3%A9/posts?limit=1';
+  const onlyA = { items: [a.body], nextCursor: null };
+  await read(path).expect(200, onlyA);
+  insertValid(db, 'friendships', { status: 'accepted' });
+  const first = await read(path).expect(200);
+  expect(first.body.items).toEqual([b.body]);
+  expect(first.body.nextCursor).toEqual(expect.any(String));
+  await read(path).query({ cursor: first.body.nextCursor }).expect(200, onlyA);
+  for (const [blocker, blocked] of [
+    [1, 2],
+    [2, 1],
+  ]) {
+    db.prepare(
+      'INSERT INTO blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)',
+    ).run(blocker, blocked, NOW.toISOString());
+    await read(path).expect(200, onlyA);
+    db.exec('DELETE FROM blocks');
+  }
+  insertValid(db, 'user_sanctions', {
+    user_id: 2,
+    moderator_id: 1,
+    sanction_type: 'ban',
+  });
+  await read(path).expect(200, onlyA);
+  await request(app)
+    .delete('/api/v1/posts/1')
+    .set(headers)
+    .set('If-Match', '"1"')
+    .expect(204);
+  await read(path).expect(200, { items: [], nextCursor: null });
+  await read('search').query({ q: 'é' }).expect(200, { items: [] });
 });
 it('should_sync_tags_when_caption_changes', async () => {
   await send('').expect(201);
@@ -127,6 +174,37 @@ it('should_rollback_when_link_write_fails', async () => {
     version: 1,
   });
   expect(links()).toEqual(['a']);
+});
+it('should_rank_public_originals_when_recomputing_trends', async () => {
+  f.setNow(new Date(NOW.getTime() - 7 * 86400000));
+  await send('#old').expect(201);
+  f.setNow(NOW);
+  await send('#z #a #b').expect(201);
+  await send('#z', 2).expect(201);
+  const initial = {
+    items: [
+      { name: 'z', postCount: 2 },
+      { name: 'a', postCount: 1 },
+      { name: 'b', postCount: 1 },
+    ],
+  };
+  await read('trending').expect(200, initial);
+  db.prepare("UPDATE users SET post_visibility='friends' WHERE id=2").run();
+  await read('trending').expect(200, initial);
+  f.setNow(new Date(NOW.getTime() + 60000));
+  await read('trending').expect(200, {
+    items: ['a', 'b', 'z'].map((name) => ({ name, postCount: 1 })),
+  });
+  await read('trending?limit=1').expect(200, {
+    items: [{ name: 'a', postCount: 1 }],
+  });
+  await request(app)
+    .delete('/api/v1/posts/2')
+    .set(headers)
+    .set('If-Match', '"1"')
+    .expect(204);
+  f.setNow(new Date(NOW.getTime() + 120000));
+  await read('trending').expect(200, { items: [] });
 });
 
 it('should_seek_the_name_index_when_searching_a_prefix', async () => {

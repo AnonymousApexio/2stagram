@@ -40,29 +40,38 @@ export function createPublicationSettingRouter(
   const actors = new WeakMap<Request, Actor>();
   const actor = (request: Request) =>
     requirePublicationActor(actors.get(request) ?? null);
-  router.use('/me/publication-settings', async (request, response, next) => {
-    let resolved: Actor | null;
-    try {
-      resolved = await runtime.resolveIdentity(request);
-    } catch (cause) {
-      throw new PublicationError(
-        503,
-        'SECURITY_UNAVAILABLE',
-        'Vérification de session indisponible.',
-        { cause },
-      );
-    }
-    actors.set(request, requirePublicationActor(resolved));
-    if (request.method === 'PATCH')
-      await authorizePublicationMutation({
-        origin: request.get('origin'),
-        allowedOrigins: runtime.allowedOrigins,
-        verifyCsrf: () => runtime.verifyCsrf(request, actor(request)),
-      });
-    next();
-  });
+  router.use(
+    ['/me/publication-settings', '/me/saved-posts', '/me/reposts'],
+    async (request, response, next) => {
+      let resolved: Actor | null;
+      try {
+        resolved = await runtime.resolveIdentity(request);
+      } catch (cause) {
+        throw new PublicationError(
+          503,
+          'SECURITY_UNAVAILABLE',
+          'Vérification de session indisponible.',
+          { cause },
+        );
+      }
+      actors.set(request, requirePublicationActor(resolved));
+      if (request.method === 'PATCH')
+        await authorizePublicationMutation({
+          origin: request.get('origin'),
+          allowedOrigins: runtime.allowedOrigins,
+          verifyCsrf: () => runtime.verifyCsrf(request, actor(request)),
+        });
+      next();
+    },
+  );
   const service =
     runtime.service ?? createPublicationService(runtime.dependencies);
+  router.get('/me/saved-posts', (req, res) => {
+    res.json(service.collection(actor(req), 'saved', req.query));
+  });
+  router.get('/me/reposts', (req, res) => {
+    res.json(service.collection(actor(req), 'reposts', req.query));
+  });
   const controller = createPublicationSettingController(service, actor);
   router
     .route('/me/publication-settings')

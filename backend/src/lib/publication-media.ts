@@ -1,3 +1,4 @@
+import { applyPhotoEdits } from './photo-edits.ts';
 import sharp from 'sharp';
 import { fileTypeFromBuffer } from 'file-type';
 import {
@@ -76,6 +77,7 @@ export function validateImageDimensions(input: {
 async function reencodeImage(
   buffer: Buffer,
   isGif: boolean,
+  edits?: InputFile['edits'],
 ): Promise<ProcessedMedia> {
   try {
     const decoder = sharp(buffer, {
@@ -91,8 +93,21 @@ async function reencodeImage(
       height: isGif ? frameHeight * pages : metadata.height,
       pages: isGif ? 1 : pages,
     });
+    if (edits && pages > 1)
+      throw new PublicationError(
+        400,
+        'INVALID_IMAGE',
+        'Retouche indisponible sur les animations.',
+      );
+    decoder.autoOrient();
+    if (edits)
+      applyPhotoEdits(
+        decoder,
+        edits,
+        metadata.autoOrient.width,
+        metadata.autoOrient.height,
+      );
     const output = await decoder
-      .autoOrient()
       .webp()
       .timeout({ seconds: 15 })
       .toBuffer({ resolveWithObject: true });
@@ -153,8 +168,18 @@ export async function processPublicationMedia(
       detected.mime,
     )
   )
-    return reencodeImage(file.buffer, detected.mime === 'image/gif');
+    return reencodeImage(
+      file.buffer,
+      detected.mime === 'image/gif',
+      file.edits,
+    );
   if (detected?.mime === 'video/mp4') {
+    if (file.edits)
+      throw new PublicationError(
+        400,
+        'INVALID_IMAGE',
+        'Retouche réservée aux photos.',
+      );
     return {
       buffer: await removeMp4Metadata(file.buffer),
       mimeType: detected.mime,

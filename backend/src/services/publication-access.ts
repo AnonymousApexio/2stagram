@@ -93,15 +93,22 @@ export function createPublicationAccess(dependencies: PublicationDependencies) {
    */
   async function writable(request: WritePostRequest): Promise<StoredPost> {
     const post = await visible(request);
-    if (post.user_id !== request.actor?.id)
+    checkOwner(request, post.user_id, post.version);
+    return post;
+  }
+  function checkOwner(
+    request: WritePostRequest,
+    owner: string,
+    version: number,
+  ) {
+    if (owner !== request.actor?.id)
       throw new PublicationError(
         403,
         'FORBIDDEN',
         'Seul l’auteur peut modifier cette publication.',
       );
-    if (parseExpectedPostVersion(request.ifMatch) !== post.version)
+    if (parseExpectedPostVersion(request.ifMatch) !== version)
       throw createStalePostVersionError();
-    return post;
   }
-  return { friendIds, visible, writable };
+  return { friendIds, visible, writable, checkOwner };
 }

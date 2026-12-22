@@ -1,0 +1,40 @@
+.votes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  min-height: var(--control-height);
+  font-size: var(--font-sm);
+}
+.votes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  padding-inline: var(--space-1);
+  cursor: pointer;
+}
+.votes button:hover,
+.votes button[aria-pressed='true'] {
+  color: var(--color-accent);
+  background: var(--color-accent-bg);
+}
+.votes button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.votes button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.votes button:disabled {
+  cursor: wait;
+}
+.votes [role='alert'] {
+  color: var(--color-danger-hover);
+}

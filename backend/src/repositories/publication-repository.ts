@@ -1,10 +1,21 @@
-import { friendships, media, mediaStaging, users } from '@2stagram/shared/db';
+import { createCollections } from './post-collections.ts';
+import { mediaFields } from './staged-media.ts';
+import { createFrameReader } from './reshare-reads.ts';
+import { createReshareWriter } from './reshares.ts';
+import { serializePost } from '../services/publication-access.ts';
+import {
+  friendships,
+  messageAttachments,
+  media,
+  mediaStaging,
+  users,
+} from '@2stagram/shared/db';
 import type Database from 'better-sqlite3';
 import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type {
+  FeedQuery,
   PublicationRepository,
-  StoredMedia,
   StoredPost,
 } from '../services/publication-types.ts';
 import { createPublicationClaims } from './publication-claims.ts';
@@ -16,22 +27,11 @@ type Row = NonNullable<
   ReturnType<ReturnType<typeof createPublicationPersistence>['findForAccess']>
 >;
 
-function mediaFields(file: StoredMedia) {
-  const video = file.mimeType === 'video/mp4';
-  return {
-    fileFormat: video ? ('mp4' as const) : ('webp' as const),
-    mediaType: video ? ('video' as const) : ('photo' as const),
-    sizeBytes: file.size,
-    width: file.width,
-    height: file.height,
-  };
-}
-
 function stored(row: Row): StoredPost {
   return {
     id: row.post.id,
     user_id: String(row.post.userId),
-    author: { ...row.author, avatarUrl: null },
+    author: row.author,
     caption: row.post.caption,
     visibility: row.visibility,
     createdAt: row.post.publishedAt,
@@ -55,7 +55,24 @@ export function createPublicationRepository(
   const db = drizzle({ client: connection });
   const persistence = createPublicationPersistence(connection);
   const claims = createPublicationClaims(connection);
+  const reader = createFrameReader(connection, (row) =>
+    serializePost(stored(row)),
+  );
   const repository: PublicationRepository = {
+    collections: createCollections(
+      connection,
+      now,
+      acceptedFriendIds,
+      reader,
+      (row) => serializePost(stored(row)),
+    ),
+    reshare: createReshareWriter(connection, now, acceptedFriendIds),
+    findFrame(id, viewerId) {
+      return reader.frames(
+        { viewerId, friendIds: acceptedFriendIds(viewerId), limit: 1 },
+        id,
+      )[0];
+    },
     getPublicationVisibility(userId) {
       return (
         db
@@ -75,6 +92,7 @@ export function createPublicationRepository(
       const row = persistence.findForAccess(id, Number(viewerId));
       return row && stored(row);
     },
+    trending: persistence.trending,
     searchHashtags(query, prefix) {
       return persistence.searchHashtags(
         {
@@ -85,10 +103,11 @@ export function createPublicationRepository(
         prefix,
       );
     },
-    list(query) {
-      return persistence
+    list: connection.transaction((query: FeedQuery) => {
+      const originals = persistence
         .listVisible({
-          viewerId: Number(query.viewerId),
+          hashtag: query.hashtag,
+          viewerId: query.viewerId === null ? null : Number(query.viewerId),
           acceptedFriendIds: query.friendIds.map(Number),
           authorId:
             query.user_id === undefined ? undefined : Number(query.user_id),
@@ -98,7 +117,8 @@ export function createPublicationRepository(
           limit: query.limit,
         })
         .map(stored);
-    },
+      return reader.merge(query, originals);
+    }),
     comments: () => [],
     claimCreation: claims.claimCreation,
     refreshCreation: claims.refreshCreation,
@@ -182,9 +202,19 @@ export function createPublicationRepository(
     isMediaReferenced(key) {
       return (
         db
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.avatarPath, key))
+          .get() !== undefined ||
+        db
           .select({ id: media.id })
           .from(media)
           .where(or(eq(media.sanitizedPath, key), eq(media.displayPath, key)))
+          .get() !== undefined ||
+        db
+          .select({ id: messageAttachments.id })
+          .from(messageAttachments)
+          .where(eq(messageAttachments.filePath, key))
           .get() !== undefined
       );
     },

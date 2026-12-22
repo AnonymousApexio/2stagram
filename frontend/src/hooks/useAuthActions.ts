@@ -12,6 +12,8 @@ export function useLogin() {
   return useMutation({
     mutationFn: login,
     onSuccess: (user) => {
+      // A previous session may have expired while the login form was open.
+      queryClient.clear();
       queryClient.setQueryData(CURRENT_USER_KEY, user);
     },
   });
@@ -33,7 +35,7 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.clear();
     },
   });

@@ -1,0 +1,91 @@
+.trigger {
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+  justify-self: start;
+  align-self: flex-start;
+  cursor: pointer;
+}
+.trigger:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+.trigger:focus-visible,
+.form :focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.form,
+.page,
+.card,
+.form label,
+.list {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.form,
+.card {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-2);
+}
+.form :is(textarea, select, input) {
+  font: inherit;
+  min-height: var(--control-height);
+  color: var(--color-text);
+  padding: var(--space-1);
+  background: var(--color-bg);
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  resize: vertical;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.form [role='alert'] {
+  color: var(--color-danger-hover);
+}
+.success {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+.page {
+  margin-inline: auto;
+  max-width: 48rem;
+}
+.page h1 {
+  font-size: var(--font-lg);
+}
+.page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.page :is(h2, h3) {
+  font-size: var(--font-md);
+}
+.page p {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.panel {
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}

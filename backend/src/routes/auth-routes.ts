@@ -6,11 +6,14 @@
 import { Router, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 
+import { createResetController } from '../controllers/password-reset.ts';
+import type { createPasswordReset } from '../services/password-reset.ts';
 import type { AuthController } from '../controllers/auth-controller.ts';
 import { requestProtection } from '../middlewares/request-protection.ts';
 
 /** Options de configuration du routeur d'authentification. */
 export interface AuthRouterOptions {
+  recovery?: ReturnType<typeof createPasswordReset>;
   allowedOrigin: string | string[];
   loginRateLimitMax?: number;
   registerRateLimitMax?: number;
@@ -58,6 +61,17 @@ export function createAuthRouter(
   router.use(requestProtection({ allowedOrigin: options.allowedOrigin }));
   router.post('/register', registerLimiter, controller.register);
   router.post('/login', loginLimiter, controller.login);
+  const recovery = createResetController(options.recovery);
+  router.post(
+    '/forgot-password',
+    createAuthRateLimiter(windowMs, 3),
+    recovery.forgot,
+  );
+  router.post(
+    '/reset-password',
+    createAuthRateLimiter(windowMs, 6),
+    recovery.reset,
+  );
   router.get('/me', controller.me);
   router.post('/logout', controller.logout);
 

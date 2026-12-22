@@ -61,7 +61,16 @@ export function fixture() {
   const uuid = () =>
     `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`;
   const repository: PublicationRepository = {
+    findFrame: vi.fn(() => undefined),
+    collections: {
+      save: vi.fn(),
+      list: vi.fn(),
+      mark: vi.fn((viewer, items) => items),
+      edit: vi.fn(),
+    },
+    reshare: vi.fn(),
     searchHashtags: vi.fn(() => []),
+    trending: vi.fn(() => []),
     getPublicationVisibility: vi.fn(
       (userId) => publicationVisibility.get(userId) ?? 'public',
     ),

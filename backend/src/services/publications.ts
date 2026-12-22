@@ -1,12 +1,13 @@
+import { parseReshare } from './reshares.ts';
 import { createHash } from 'node:crypto';
 import {
+  collectionQuerySchema,
+  postPathIdSchema,
   commentQuerySchema,
   createPostSchema,
-  encodePostCursor,
   idempotencyKeySchema,
   patchPostSchema,
   publicationSettingSchema,
-  postQuerySchema,
 } from '@2stagram/shared';
 import type { CreatePost, PublicationVisibility } from '@2stagram/shared';
 import {
@@ -23,7 +24,8 @@ import {
   createPublicationAccess,
   serializePost,
 } from './publication-access.ts';
-import { createHashtagReads } from './hashtags.ts';
+import { buildPage, postPage } from './publication-page.ts';
+import { createHashtagReads, parseFeedFilters } from './hashtags.ts';
 import { createPublicationStorageWorkflow } from './publication-storage-workflow.ts';
 import type {
   Actor,
@@ -48,21 +50,6 @@ function requireFile(file: InputFile | null | undefined): InputFile {
   });
   return file;
 }
-function buildPage<T extends { id: string | number; createdAt: string }>(
-  rows: T[],
-  limit: number,
-) {
-  const items = rows.slice(0, limit);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor:
-      rows.length > limit && last
-        ? encodePostCursor({ at: last.createdAt, id: last.id })
-        : null,
-  };
-}
-
 /**
  * Creates publication operations with explicit persistence and security
  *   ports.
@@ -75,6 +62,7 @@ export function createPublicationService(
   dependencies: PublicationDependencies,
 ) {
   const access = createPublicationAccess(dependencies);
+  const collections = dependencies.repository.collections;
   const media = createPublicationStorageWorkflow(dependencies);
 
   async function lostWrite(request: ReadPostRequest): Promise<never> {
@@ -104,6 +92,7 @@ export function createPublicationService(
     const fingerprint = createHash('sha256')
       .update(JSON.stringify(input))
       .update('\0')
+      .update(file.edits ? JSON.stringify(file.edits) + '\0' : '')
       .update(file.buffer)
       .digest('hex');
     const reservation = dependencies.repository.claimCreation({
@@ -206,27 +195,31 @@ export function createPublicationService(
 
   /**
    * Lists posts after repository filtering by visibility.
-   * @param request - Actor and raw cursor, limit and optional author query.
+   * @param request - Actor, raw query and optional hashtag path parameters.
    * @returns A descending keyset page; an empty result has no next cursor.
-   * @throws Validation/authentication errors, friendship outage or repository
-   *   errors.
+   * @throws On invalid input, access failure or database outage.
    */
-  async function list(request: { actor: Actor | null; query: unknown }) {
+  async function list(request: {
+    actor: Actor | null;
+    query: unknown;
+    params?: unknown;
+  }) {
     const actor = requirePublicationActor(request.actor);
-    const query = postQuerySchema.parse(request.query);
+    const { hashtag, ...query } = parseFeedFilters(
+      request.params,
+      request.query,
+    );
     const friendIds = await access.friendIds(actor.id);
     const rows = dependencies.repository.list({
       viewerId: actor.id,
+      hashtag,
       friendIds,
       user_id: query.userId === undefined ? undefined : String(query.userId),
       after: query.cursor,
       limit: query.limit + 1,
     });
-    const page = buildPage(rows, query.limit);
-    return {
-      items: page.items.map(serializePost),
-      nextCursor: page.nextCursor,
-    };
+    const page = postPage(rows, query.limit);
+    return { ...page, items: collections.mark(actor.id, page.items) };
   }
   /**
    * Lists comments only after checking this post visibility.
@@ -252,8 +245,13 @@ export function createPublicationService(
    * @throws Validation/access errors or repository errors.
    */
   async function detail(request: ReadPostRequest) {
-    const post = await access.visible(request);
-    return { post: serializePost(post) };
+    const actor = requirePublicationActor(request.actor);
+    const frame = dependencies.repository.findFrame(
+      postPathIdSchema.parse(request.postId),
+      actor.id,
+    );
+    const post = frame ?? serializePost(await access.visible(request));
+    return { post: collections.mark(actor.id, [post])[0] ?? post };
   }
   /**
    * Opens private media after checking the target post visibility.
@@ -284,6 +282,25 @@ export function createPublicationService(
    *   failure.
    */
   async function patch(request: WritePostRequest & { input: unknown }) {
+    const actor = requirePublicationActor(request.actor);
+    const frame = dependencies.repository.findFrame(
+      postPathIdSchema.parse(request.postId),
+      actor.id,
+    );
+    if (frame) {
+      access.checkOwner(request, String(frame.userId), frame.version);
+      const { caption } = patchPostSchema.parse(request.input);
+      if (
+        !collections.edit(
+          frame.id,
+          frame.userId,
+          frame.version,
+          caption ?? null,
+        )
+      )
+        throw createStalePostVersionError();
+      return (await detail(request)).post;
+    }
     const post = await access.writable(request);
     const input = patchPostSchema.parse(request.input);
     const now = dependencies.now();
@@ -371,12 +388,39 @@ export function createPublicationService(
    * @throws Access/version errors or repository failure before commit.
    */
   async function remove(request: WritePostRequest): Promise<void> {
+    const actor = requirePublicationActor(request.actor);
+    const frame = dependencies.repository.findFrame(
+      postPathIdSchema.parse(request.postId),
+      actor.id,
+    );
+    if (frame) {
+      access.checkOwner(request, String(frame.userId), frame.version);
+      if (!dependencies.repository.delete(frame.id, actor.id, frame.version))
+        throw createStalePostVersionError();
+      return;
+    }
     const post = await access.writable(request);
     if (!dependencies.repository.delete(post.id, post.user_id, post.version))
       await lostWrite(request);
     await media.cleanupKey(post.media.key);
   }
   return {
+    save(actor: Actor, id: unknown, enabled: boolean) {
+      collections.save(actor.id, postPathIdSchema.parse(id), enabled);
+    },
+    collection(actor: Actor, kind: 'saved' | 'reposts', raw: unknown) {
+      const { cursor, limit } = collectionQuerySchema.parse(raw);
+      return collections.list(actor.id, kind, { after: cursor, limit });
+    },
+    reshare(actor: Actor, id: unknown, body: unknown, header: unknown) {
+      const { source, key, caption } = parseReshare(id, body, header);
+      return dependencies.repository.reshare(
+        Number(actor.id),
+        source,
+        key,
+        caption,
+      );
+    },
     ...createHashtagReads(dependencies, access.friendIds),
     create,
     list,
@@ -389,6 +433,7 @@ export function createPublicationService(
     replace,
     remove,
     authorizeWrite: access.writable,
+    mediaWorkflow: media,
     cleanup: media.cleanup,
   };
 }

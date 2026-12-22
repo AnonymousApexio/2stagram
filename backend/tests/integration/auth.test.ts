@@ -250,4 +250,21 @@ describe('HTTP /api/v1/auth', () => {
       database.prepare('SELECT count(*) FROM sessions').pluck().get(),
     ).toBe(0);
   });
+
+  it('should_omit_raw_input_values_from_validation_error_details', async () => {
+    const { app } = createTestContext();
+    const rawPhone = '000-not-a-phone';
+    const result = await request(app)
+      .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
+      .send({
+        username: 'ValidUser',
+        email: 'valid@example.com',
+        password: 'un-mot-de-passe-de-quinze-caracteres-minimum',
+        phone: rawPhone,
+      })
+      .expect(400);
+    expect(result.body.code).toBe('VALIDATION_ERROR');
+    expect(JSON.stringify(result.body)).not.toContain(rawPhone);
+  });
 });

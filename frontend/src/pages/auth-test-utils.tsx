@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { appRoutes } from '../router';
 
@@ -45,7 +45,7 @@ export function renderApp(path: string, state?: unknown) {
     defaultOptions: { queries: { retryDelay: 0 }, mutations: { retry: 0 } },
   });
   const router = createMemoryRouter(appRoutes, {
-    initialEntries: [{ pathname: path, state }],
+    initialEntries: [{ ...parsePath(path), state }],
   });
   render(
     <QueryClientProvider client={client}>

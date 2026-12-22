@@ -20,12 +20,14 @@ import {
 
 function sendValidationError(
   response: Response,
-  details: unknown = null,
+  issues?: readonly { path: PropertyKey[]; code: string; message: string }[],
 ): void {
   response.status(400).json({
     code: 'VALIDATION_ERROR',
     message: 'Données de requête invalides.',
-    details,
+    details: issues
+      ? issues.map(({ path, code, message }) => ({ path, code, message }))
+      : null,
   });
 }
 
@@ -55,7 +57,11 @@ function sessionError(error: unknown): Error {
   return error instanceof Error ? error : new Error('Session operation failed');
 }
 
-function regenerateSession(request: Request, userId: number): Promise<void> {
+/** Rotates the session after authentication or an identity change. */
+export function regenerateSession(
+  request: Request,
+  userId: number,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     request.session.regenerate((regenerateError) => {
       if (regenerateError) {
@@ -77,7 +83,11 @@ function regenerateSession(request: Request, userId: number): Promise<void> {
   });
 }
 
-function destroySession(request: Request, response: Response): Promise<void> {
+/** Clears the session after logout or anonymization. */
+export function destroySession(
+  request: Request,
+  response: Response,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     request.session.destroy((error) => {
       if (error) {

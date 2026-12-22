@@ -1,3 +1,5 @@
+import { consumeStaging } from './staged-media.ts';
+import { avatarUrlSql } from './profile.ts';
 import type Database from 'better-sqlite3';
 import {
   and,
@@ -12,18 +14,24 @@ import {
 } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import {
+  hashtags,
   blocks,
   media,
   mediaStaging,
   postHashtags,
   postReactions,
   posts,
+  reports,
   savedPosts,
   users,
   userSanctions,
 } from '@2stagram/shared/db';
 
-import { searchVisibleTags, syncHashtags } from './hashtags.ts';
+import {
+  searchVisibleTags,
+  syncHashtags,
+  createTrendReader,
+} from './hashtags.ts';
 type OriginalPublication = {
   userId: number;
   caption: string | null;
@@ -37,10 +45,11 @@ type OriginalPublication = {
 
 type PublicationRead = {
   postId: number;
-  viewerId: number;
+  viewerId: number | null;
   acceptedFriendIds: readonly number[];
 };
 type PublicationFeed = Omit<PublicationRead, 'postId'> & {
+  hashtag?: string;
   authorId?: number;
   limit: number;
   after?: { publishedAt: string; id: number };
@@ -68,26 +77,13 @@ export function createPublicationPersistence(connection: Database.Database) {
   const db = drizzle({ client: connection });
   type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-  function consumeStaging(transaction: Transaction, filePath: string): void {
-    const result = transaction
-      .delete(mediaStaging)
-      .where(
-        and(
-          eq(mediaStaging.filePath, filePath),
-          eq(mediaStaging.state, 'staged'),
-        ),
-      )
-      .run();
-    if (result.changes !== 1) throw new Error('Media staging is missing.');
-  }
-
-  function ownedVersion(input: OwnedVersion) {
+  function ownedVersion(input: OwnedVersion, includeFrames = false) {
     return and(
       eq(posts.id, input.postId),
       eq(posts.userId, input.userId),
       eq(posts.version, input.expectedVersion),
       isNull(posts.deletedAt),
-      isNull(posts.sourcePostId),
+      includeFrames ? undefined : isNull(posts.sourcePostId),
     );
   }
 
@@ -153,7 +149,11 @@ export function createPublicationPersistence(connection: Database.Database) {
     return db
       .select({
         post: posts,
-        author: { id: users.id, username: users.username },
+        author: {
+          id: users.id,
+          username: users.username,
+          avatarUrl: avatarUrlSql,
+        },
         visibility: users.postVisibility,
         media,
       })
@@ -162,7 +162,7 @@ export function createPublicationPersistence(connection: Database.Database) {
       .innerJoin(media, eq(media.postId, posts.id));
   }
 
-  function readableBy(viewerId: number) {
+  function activePost() {
     return and(
       isNull(posts.deletedAt),
       isNull(users.deletedAt),
@@ -178,6 +178,11 @@ export function createPublicationPersistence(connection: Database.Database) {
             ),
           ),
       ),
+    );
+  }
+  function readableBy(viewerId: number) {
+    return and(
+      activePost(),
       notExists(
         db
           .select({ id: blocks.blockedId })
@@ -199,6 +204,8 @@ export function createPublicationPersistence(connection: Database.Database) {
   }
 
   function visibleTo(input: Omit<PublicationRead, 'postId'>) {
+    if (input.viewerId === null)
+      return and(activePost(), eq(users.postVisibility, 'public'));
     return and(
       readableBy(input.viewerId),
       or(
@@ -238,6 +245,22 @@ export function createPublicationPersistence(connection: Database.Database) {
       .where(
         and(
           visibleTo(input),
+          input.hashtag === undefined
+            ? undefined
+            : and(
+                isNull(posts.sourcePostId),
+                inArray(
+                  posts.id,
+                  db
+                    .select({ id: postHashtags.postId })
+                    .from(postHashtags)
+                    .innerJoin(
+                      hashtags,
+                      eq(hashtags.id, postHashtags.hashtagId),
+                    )
+                    .where(eq(hashtags.name, input.hashtag)),
+                ),
+              ),
           authorId === undefined ? undefined : eq(posts.userId, authorId),
           after &&
             or(
@@ -317,7 +340,7 @@ export function createPublicationPersistence(connection: Database.Database) {
   }
 
   /**
-   * Soft deletes an original post and journals media removal atomically.
+   * Removes an owned post or reshare. Only originals own media.
    * @param input - Owner, expected version and trusted deletion timestamp.
    * @returns False if the active owned version is no longer available.
    */
@@ -331,7 +354,7 @@ export function createPublicationPersistence(connection: Database.Database) {
           deletedById: input.userId,
           version: sql`${posts.version} + 1`,
         })
-        .where(ownedVersion(input))
+        .where(ownedVersion(input, true))
         .run();
       if (changed.changes !== 1) return false;
       const previous = transaction
@@ -340,6 +363,11 @@ export function createPublicationPersistence(connection: Database.Database) {
         .returning()
         .get();
       if (previous) queueObsolete(transaction, previous, input.deletedAt);
+      transaction
+        .update(reports)
+        .set({ postId: null })
+        .where(eq(reports.postId, input.postId))
+        .run();
       transaction
         .delete(postHashtags)
         .where(eq(postHashtags.postId, input.postId))
@@ -360,6 +388,9 @@ export function createPublicationPersistence(connection: Database.Database) {
     searchHashtags(input: PublicationFeed, prefix: string) {
       return searchVisibleTags(db, visibleTo(input), prefix, input.limit);
     },
+    trending: createTrendReader(db, activePost()),
+    visibleTo,
+    selectOriginals,
     createOriginal,
     findVisible,
     findForAccess,

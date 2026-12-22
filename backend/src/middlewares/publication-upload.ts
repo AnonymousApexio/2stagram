@@ -1,13 +1,18 @@
 import multer from 'multer';
 import type { Readable } from 'node:stream';
 import type { Request, Response } from 'express';
-import { MAX_MEDIA_BYTES, MAX_MULTIPART_BYTES } from '@2stagram/shared';
+import {
+  MAX_AVATAR_BYTES,
+  MAX_MEDIA_BYTES,
+  MAX_MULTIPART_BYTES,
+} from '@2stagram/shared';
 import { PublicationError } from '../lib/publication-errors.ts';
 
 const parser = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: MAX_MEDIA_BYTES,
+    // Busboy signals the limit at equality. Enforce the inclusive bound below.
+    fileSize: MAX_MEDIA_BYTES + 1,
     files: 1,
     fields: 3,
     parts: 4,
@@ -15,6 +20,16 @@ const parser = multer({
     fieldNameSize: 64,
   },
 }).single('file');
+const avatarParser = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_AVATAR_BYTES + 1,
+    files: 1,
+    fields: 0,
+    parts: 2,
+    fieldNameSize: 64,
+  },
+}).single('avatar');
 const tooLarge = () =>
   new PublicationError(413, 'BODY_TOO_LARGE', 'Requête trop volumineuse.');
 function uploadError(error: unknown): Error {
@@ -91,6 +106,7 @@ export function monitorPublicationUpload(
 export async function parsePublicationUpload(
   request: Request,
   response: Response,
+  field: 'file' | 'avatar' = 'file',
 ): Promise<void> {
   if (!request.is('multipart/form-data'))
     throw new PublicationError(
@@ -104,10 +120,75 @@ export async function parsePublicationUpload(
     const stop = monitorPublicationUpload(request, (error) =>
       reject(uploadError(error)),
     );
-    parser(request, response, (error?: unknown) => {
+    const parse = field === 'avatar' ? avatarParser : parser;
+    parse(request, response, (error?: unknown) => {
       stop();
-      if (error) reject(uploadError(error));
+      if (
+        request.file &&
+        request.file.size >
+          (field === 'avatar' ? MAX_AVATAR_BYTES : MAX_MEDIA_BYTES)
+      )
+        reject(
+          field === 'avatar'
+            ? new PublicationError(
+                413,
+                'FILE_TOO_LARGE',
+                'Photo trop volumineuse.',
+              )
+            : tooLarge(),
+        );
+      else if (
+        error &&
+        field === 'avatar' &&
+        error instanceof multer.MulterError
+      )
+        reject(
+          error.code === 'LIMIT_FILE_SIZE'
+            ? new PublicationError(
+                413,
+                'FILE_TOO_LARGE',
+                'Photo trop volumineuse.',
+              )
+            : new PublicationError(
+                400,
+                'VALIDATION_ERROR',
+                'Formulaire photo invalide.',
+              ),
+        );
+      else if (error) reject(uploadError(error));
       else resolve();
     });
   });
+}
+
+/** Projects a single uploaded file without forwarding the full request. */
+export function inputFile(request: Request) {
+  return request.file
+    ? {
+        buffer: request.file.buffer,
+        originalName: request.file.originalname,
+        claimedMimeType: request.file.mimetype,
+      }
+    : undefined;
+}
+
+/** Parses multipart data and propagates disconnects through storage completion. */
+export async function withUpload(
+  request: Request,
+  response: Response,
+  operation: (signal: AbortSignal) => Promise<void>,
+  field?: 'file' | 'avatar',
+) {
+  const controller = new AbortController();
+  const cancel = () => {
+    if (!response.writableFinished) controller.abort();
+  };
+  response.once('close', cancel);
+  try {
+    await parsePublicationUpload(request, response, field);
+    controller.signal.throwIfAborted();
+    await operation(controller.signal);
+  } finally {
+    response.off('close', cancel);
+  }
 }

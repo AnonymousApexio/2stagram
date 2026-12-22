@@ -140,7 +140,8 @@ describe('Publication pagination', () => {
       actor: OWNER,
       postId: POST_ID,
     });
-    expect(result.post.media.url).toBe(`/api/v1/posts/${POST_ID}/media`);
+    expect(result.post.media).not.toBeNull();
+    expect(result.post.media?.url).toBe(`/api/v1/posts/${POST_ID}/media`);
     expect(result.post.media).not.toHaveProperty('key');
     expect(JSON.stringify(result)).not.toContain(original.media.key);
   });

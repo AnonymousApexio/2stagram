@@ -14,6 +14,7 @@ import styles from './AuthPages.module.css';
 interface LoginLocationState {
   from?: Location;
   registered?: boolean;
+  recovered?: boolean;
 }
 
 /**
@@ -60,6 +61,12 @@ export function LoginPage() {
         </>
       }
     >
+      {state.recovered && !loginMutation.isError && (
+        <p className={styles.notice} role="status">
+          Mot de passe réinitialisé. Connectez-vous avec le nouveau mot de
+          passe.
+        </p>
+      )}
       {state.registered && !loginMutation.isError && (
         <p className={styles.notice} role="status">
           Compte créé. Vous pouvez vous connecter.
@@ -97,6 +104,9 @@ export function LoginPage() {
             Se connecter
           </Button>
         </div>
+        <Link className={styles.recovery} to="/mot-de-passe-oublie">
+          Mot de passe oublié ?
+        </Link>
       </form>
     </AuthCard>
   );

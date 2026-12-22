@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+import { createServer } from 'node:http';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.ts';
@@ -169,4 +171,36 @@ describe('Publication HTTP limits and interruptions', () => {
     expect(f.files.size).toBe(0);
     expect(f.posts.size).toBe(0);
   });
+});
+
+it('should_dispose_the_unread_stream_when_the_client_is_gone_before_open_returns', async () => {
+  const f = setup();
+  f.seed();
+  const stream = Readable.from([Buffer.from('old')]);
+  const pipe = vi.spyOn(stream, 'pipe');
+  const started = deferred<void>();
+  const closed = deferred<void>();
+  const server = createServer(f.app);
+  server.prependListener('request', (_req, res) => {
+    res.once('close', () => closed.resolve());
+  });
+  f.storage.open.mockImplementationOnce(async () => {
+    started.resolve();
+    await closed.promise;
+    return stream;
+  });
+  const call = request(server).get(`/api/v1/posts/${POST_ID}/media`);
+  try {
+    call.end(() => {});
+    await started.promise;
+    call.abort();
+    await closed.promise;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(pipe).not.toHaveBeenCalled();
+    expect(stream.destroyed).toBe(true);
+  } finally {
+    stream.destroy();
+    server.closeAllConnections();
+    server.close();
+  }
 });

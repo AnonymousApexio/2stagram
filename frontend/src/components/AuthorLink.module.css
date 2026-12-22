@@ -1,0 +1,22 @@
+.author {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  gap: var(--space-1);
+  max-width: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.author:hover {
+  text-decoration: underline;
+}
+.author:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.author > img,
+.author > span[aria-hidden] {
+  flex-shrink: 0;
+}

@@ -81,7 +81,15 @@ describe('documentation audit command', () => {
       stdout: KNOWN,
       stderr: '',
     });
+    vi.stubEnv('NPM_CONFIG_ALLOW_SCRIPTS', 'true');
     await import('./audit-docs.ts');
+    const forwarded = runNpm.mock.calls[0]?.[2]?.env;
+    expect(forwarded).toBeDefined();
+    expect(
+      Object.keys(forwarded).some(
+        (key) => key.toLowerCase() === 'npm_config_allow_scripts',
+      ),
+    ).toBe(false);
     expect(process.exitCode).toBe(0);
     expect(writeReport).toHaveBeenCalledWith(expect.any(URL), KNOWN);
     expect(process.stdout.write).toHaveBeenCalledWith(KNOWN);

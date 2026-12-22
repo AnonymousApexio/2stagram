@@ -1,21 +1,12 @@
+import { emptyQuerySchema, photoEditField } from '@2stagram/shared';
 import { pipeline } from 'node:stream/promises';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { parsePublicationUpload } from '../middlewares/publication-upload.ts';
+import { inputFile, withUpload } from '../middlewares/publication-upload.ts';
 import type { createPublicationService } from '../services/publications.ts';
 import type { Actor } from '../services/publication-types.ts';
 
 type Service = ReturnType<typeof createPublicationService>;
-function inputFile(request: Request) {
-  return request.file
-    ? {
-        buffer: request.file.buffer,
-        originalName: request.file.originalname,
-        claimedMimeType: request.file.mimetype,
-      }
-    : undefined;
-}
-
 /**
  * Connects Express requests to publication operations without querying
  *   storage.
@@ -40,24 +31,6 @@ export function createPublicationController(
   ) {
     response.set('ETag', `"${post.version}"`).json(post);
   }
-  async function withUpload(
-    request: Request,
-    response: Response,
-    operation: (signal: AbortSignal) => Promise<void>,
-  ) {
-    const controller = new AbortController();
-    const cancel = () => {
-      if (!response.writableFinished) controller.abort();
-    };
-    response.once('close', cancel);
-    try {
-      await parsePublicationUpload(request, response);
-      controller.signal.throwIfAborted();
-      await operation(controller.signal);
-    } finally {
-      response.off('close', cancel);
-    }
-  }
   /**
    * Creates or replays one authenticated multipart publication.
    * @param request - Incoming request after router security guards.
@@ -68,10 +41,13 @@ export function createPublicationController(
    */
   async function create(request: Request, response: Response) {
     await withUpload(request, response, async (signal) => {
+      const { edits, ...input } = request.body;
+      const file = inputFile(request);
+      const parsed = photoEditField.parse(edits);
       const result = await service.create({
         actor: identity(request),
-        input: request.body,
-        file: inputFile(request),
+        input,
+        file: file && parsed ? { ...file, edits: parsed } : file,
         idempotencyKey: request.get('idempotency-key'),
         signal,
       });
@@ -104,7 +80,11 @@ export function createPublicationController(
    */
   async function detail(request: Request, response: Response) {
     const result = await service.detail(target(request));
-    response.set('ETag', `"${result.post.version}"`).json(result);
+    // Bookmark changes do not increment the publication version.
+    response.set('Cache-Control', 'private, no-store');
+    if (result.post.media !== null && !result.post.saved)
+      response.set('ETag', '"' + result.post.version + '"');
+    response.json(result);
   }
   /**
    * Updates editable fields using If-Match.
@@ -131,12 +111,15 @@ export function createPublicationController(
   async function replace(request: Request, response: Response) {
     await service.authorizeWrite(target(request));
     await withUpload(request, response, async (signal) => {
-      z.strictObject({}).parse(request.body);
+      const { edits } = z
+        .strictObject({ edits: photoEditField })
+        .parse(request.body);
+      const file = inputFile(request);
       sendPost(
         response,
         await service.replace({
           ...target(request),
-          file: inputFile(request),
+          file: file && edits ? { ...file, edits } : file,
           signal,
         }),
       );
@@ -167,17 +150,33 @@ export function createPublicationController(
       ...target(request),
       range: request.get('range'),
     });
-    const { start, end, isPartial } = result.range;
-    response.status(isPartial ? 206 : 200).set({
-      'Content-Type': result.mimeType,
-      'Content-Length': String(end - start + 1),
-      'Accept-Ranges': 'bytes',
-      ETag: `"${result.version}"`,
-      ...(isPartial
-        ? { 'Content-Range': `bytes ${start}-${end}/${result.size}` }
-        : {}),
-    });
-    await pipeline(result.stream, response);
+    // The client may have navigated away while storage was opening the file.
+    try {
+      if (response.destroyed || request.aborted) return;
+      const { start, end, isPartial } = result.range;
+      response.status(isPartial ? 206 : 200).set({
+        'Content-Type': result.mimeType,
+        'Content-Length': String(end - start + 1),
+        'Accept-Ranges': 'bytes',
+        ETag: `"${result.version}"`,
+        ...(isPartial
+          ? { 'Content-Range': `bytes ${start}-${end}/${result.size}` }
+          : {}),
+      });
+      await pipeline(result.stream, response);
+    } finally {
+      result.stream.destroy();
+    }
   }
-  return { create, list, detail, patch, replace, remove, media };
+  function reshare(request: Request, response: Response) {
+    emptyQuerySchema.parse(request.query);
+    const { postId, replayed } = service.reshare(
+      identity(request),
+      request.params.postId,
+      request.body,
+      request.get('Idempotency-Key'),
+    );
+    response.status(replayed ? 200 : 201).json({ postId });
+  }
+  return { reshare, create, list, detail, patch, replace, remove, media };
 }

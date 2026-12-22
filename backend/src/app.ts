@@ -1,15 +1,42 @@
+import { createResetStore } from './repositories/password-reset.ts';
+import {
+  createPasswordReset,
+  type SendResetEmail,
+} from './services/password-reset.ts';
+import { createAccountRouter } from './routes/account.ts';
+import { createAccountRepository } from './repositories/account.ts';
+import { createAccountService } from './services/account.ts';
+import { liveUpdates } from './realtime.ts';
+import { createReportRouter } from './routes/reports.ts';
+import { createReportService } from './services/reports.ts';
+import { createReportRepository } from './repositories/reports.ts';
+import { createPrivateMessageRouter } from './routes/private-messages.ts';
+import { createPrivateMessageRepository } from './repositories/private-messages.ts';
+import { createPrivateMessageService } from './services/private-messages.ts';
+import { createPostReactions } from './repositories/post-reactions.ts';
+import { createNotificationRouter } from './routes/notifications.ts';
+import { createNotificationService } from './services/notifications.ts';
+import { createNotificationRepository } from './repositories/notifications.ts';
+import { createFriendsRouter } from './routes/friends.ts';
+import { createFriendsRepository } from './repositories/friends.ts';
+import { createFriendsService } from './services/friends.ts';
 import type Database from 'better-sqlite3';
 import cors from 'cors';
 import express from 'express';
-import type { ErrorRequestHandler, Express } from 'express';
+import type { ErrorRequestHandler } from 'express';
 import session from 'express-session';
 import helmet from 'helmet';
 import type { DestinationStream } from 'pino';
 import { ZodError } from 'zod';
+import { createProfileRepository } from './repositories/profile.ts';
+import { createProfileService } from './services/profile.ts';
+import { createProfileRouter } from './routes/profile.ts';
 import { createPublicationRouter } from './routes/publications.ts';
 import type { PublicationRuntime } from './routes/publications.ts';
 import { createPublicationSettingRouter } from './routes/publication-settings.ts';
 import { createPublicationRuntime } from './services/publication-runtime.ts';
+import { createCommentRouter } from './routes/comments.ts';
+import { createCommentRepository } from './repositories/comments.ts';
 import {
   PublicationError,
   toPublicationErrorResponse,
@@ -30,6 +57,7 @@ import { createPasswordHasher } from './services/password-hasher.ts';
 
 /** Options de création de l'application HTTP. */
 export interface AppOptions {
+  sendResetEmail?: SendResetEmail;
   mediaDirectory?: string;
   startPublicationCleanup?: boolean;
   publications?: PublicationRuntime;
@@ -38,6 +66,7 @@ export interface AppOptions {
   allowedOrigin?: string;
   sessionSecret?: string;
   cookieSecure?: boolean;
+  friendRequestLimitPerMinute?: number;
   loginRateLimitMax?: number;
   registerRateLimitMax?: number;
   rateLimitWindowMs?: number;
@@ -143,7 +172,7 @@ function resolveDatabase(provided?: Database.Database): Database.Database {
  * @param options Optional database and security overrides for tests or server boot.
  * @returns An application independent from its listening port for testing.
  */
-export function createApp(options: AppOptions = {}): Express {
+export function createApp(options: AppOptions = {}) {
   const { allowedOrigin, sessionSecret, cookieSecure, behindProxy } =
     sessionSettings(options);
   const database = resolveDatabase(options.database);
@@ -158,22 +187,29 @@ export function createApp(options: AppOptions = {}): Express {
     }),
   );
   app.use(express.json({ limit: '100kb' }));
-  app.use(
-    session({
-      store: new SqliteSessionStore(database),
-      name: SESSION_COOKIE_NAME,
-      rolling: true,
-      secret: sessionSecret,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: cookieSecure,
-        maxAge: SESSION_MAX_AGE_MS,
-      },
-    }),
+  const store = new SqliteSessionStore(database);
+  const sessions = session({
+    store,
+    name: SESSION_COOKIE_NAME,
+    rolling: true,
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: cookieSecure,
+      maxAge: SESSION_MAX_AGE_MS,
+    },
+  });
+  app.use(sessions);
+  const { observe, attachLiveUpdates } = liveUpdates(
+    database,
+    store,
+    sessions,
+    [allowedOrigin].flat(),
   );
+  app.use('/api/v1', observe);
 
   const userRepository = createUserRepository(database);
   const passwordHasher = createPasswordHasher();
@@ -182,6 +218,13 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(
     '/api/v1/auth',
     createAuthRouter(authController, {
+      recovery: options.sendResetEmail
+        ? createPasswordReset(
+            createResetStore(database),
+            passwordHasher,
+            options.sendResetEmail,
+          )
+        : undefined,
       allowedOrigin,
       loginRateLimitMax: options.loginRateLimitMax,
       registerRateLimitMax: options.registerRateLimitMax,
@@ -204,16 +247,79 @@ export function createApp(options: AppOptions = {}): Express {
     createPublicationRouter(publications, 'hashtags'),
   );
   app.use(
+    '/api/v1',
+    createCommentRouter(publications, createCommentRepository(database)),
+  );
+  app.use(
     '/api/v1/posts',
     createPublicationHttpLogger(options.logDestination),
-    createPublicationRouter(publications),
+    createPublicationRouter(publications, {
+      reactions: createPostReactions(database, publications.dependencies.now),
+    }),
   );
   app.use(
     '/api/v1/users/me/publication-settings',
     createPublicationHttpLogger(options.logDestination),
   );
   app.use('/api/v1/users', createPublicationSettingRouter(publications));
+  app.use(
+    '/api/v1',
+    createAccountRouter(
+      publications,
+      createAccountService(
+        createAccountRepository(database),
+        passwordHasher,
+        publications,
+      ),
+      options.mediaDirectory ?? process.env.MEDIA_PATH ?? 'media',
+    ),
+  );
+  app.use(
+    '/api/v1',
+    createProfileRouter(
+      publications,
+      createProfileService(
+        createProfileRepository(database),
+        publications.dependencies,
+        publications.service,
+      ),
+    ),
+  );
 
+  app.use(
+    '/api/v1',
+    createFriendsRouter(
+      publications,
+      createFriendsService(
+        createFriendsRepository(database),
+        publications.dependencies.now,
+        options.friendRequestLimitPerMinute,
+      ),
+    ),
+  );
+  app.use(
+    '/api/v1/notifications',
+    createNotificationRouter(
+      publications,
+      createNotificationService(createNotificationRepository(database)),
+    ),
+  );
+  app.use(
+    '/api/v1/conversations',
+    createPrivateMessageRouter(
+      publications,
+      createPrivateMessageService(createPrivateMessageRepository(database)),
+    ),
+  );
+  app.use(
+    '/api/v1',
+    createReportRouter(
+      publications,
+      createReportService(
+        createReportRepository(database, publications.dependencies.now),
+      ),
+    ),
+  );
   app.use((request, response) => {
     response.status(404).json({
       code: 'NOT_FOUND',
@@ -222,5 +328,5 @@ export function createApp(options: AppOptions = {}): Express {
     });
   });
   app.use(handleError);
-  return app;
+  return Object.assign(app, { attachLiveUpdates });
 }

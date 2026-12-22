@@ -1,3 +1,4 @@
+import { startUpdates } from './services/live-updates';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +14,8 @@ if (!ROOT_ELEMENT) throw new Error('Point de montage React introuvable.');
 
 const queryClient = new QueryClient();
 const router = createAppRouter();
+const stopUpdates = startUpdates(queryClient);
+if (import.meta.hot) import.meta.hot.dispose(stopUpdates);
 
 // An expired session on any request clears private data and goes back
 // to the login page.

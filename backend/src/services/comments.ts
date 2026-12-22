@@ -19,7 +19,12 @@ export function rootId(row: { id: number; parentCommentId: number | null }) {
 
 /** Hide deleted text and remove account information after account deletion. */
 export function publicComment(
-  row: { userId: number; body: string | null; username: string },
+  row: {
+    userId: number;
+    body: string | null;
+    username: string;
+    avatarUrl?: string | null;
+  },
   removed: boolean,
   accountDeleted: boolean,
 ) {
@@ -29,7 +34,11 @@ export function publicComment(
     content: deleted ? null : row.body,
     author: accountDeleted
       ? null
-      : { id: row.userId, username: row.username, avatarUrl: null },
+      : {
+          id: row.userId,
+          username: row.username,
+          avatarUrl: row.avatarUrl ?? null,
+        },
   };
 }
 

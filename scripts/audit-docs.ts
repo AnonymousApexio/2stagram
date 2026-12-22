@@ -5,10 +5,14 @@ import {
   evaluateDocsAudit,
 } from './docs-audit-policy.ts';
 
-const ENV = { ...process.env };
+// Read before copying so Windows keeps its case-insensitive lookup.
+const NPM_PATH = process.env.npm_execpath;
 // npm 12 must read its script policy from config, not a forwarded CLI option.
-delete ENV.npm_config_allow_scripts;
-const NPM_PATH = ENV.npm_execpath;
+const ENV = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([key]) => key.toLowerCase() !== 'npm_config_allow_scripts',
+  ),
+);
 if (!NPM_PATH || process.argv.length !== 2) {
   throw new Error('Utiliser npm run audit:docs sans argument supplémentaire.');
 }

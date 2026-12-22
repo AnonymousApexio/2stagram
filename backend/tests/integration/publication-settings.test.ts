@@ -268,3 +268,9 @@ it('should_refuse_settings_when_identity_lookup_fails', async () => {
     .expect(503);
   expect(result.body.code).toBe('SECURITY_UNAVAILABLE');
 });
+
+it('should_keep_feed_when_mounting_without_reaction_store', async () => {
+  const { runtime } = setup();
+  const app = express().use(createPublicationRouter(runtime));
+  await request(app).get('/').set(HEADERS).expect(200);
+});

@@ -8,7 +8,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Visual role; `danger` is reserved for destructive actions. */
   variant?: ButtonVariant;
-  /** `small` uses the 36 px control height. */
+  /** `small` uses compact text while preserving the touch target. */
   size?: 'default' | 'small';
   /** While true the button is disabled and shows {@link loadingLabel}. */
   loading?: boolean;

@@ -1,0 +1,99 @@
+.page,
+.stack,
+.panel,
+.controls,
+.panel ul {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: var(--content-width);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-2);
+}
+.page :is(h1, h2, p, ul),
+.controls p {
+  margin: 0;
+}
+.page h1 {
+  font-size: var(--font-lg);
+}
+.page h2 {
+  font-size: var(--font-md);
+}
+.panel,
+.searchRow {
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.panel ul {
+  list-style: none;
+  padding: 0;
+}
+.row,
+.searchRow,
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-width: 0;
+}
+.controls {
+  gap: var(--space-1);
+}
+.buttons {
+  justify-content: flex-start;
+}
+.row a,
+.searchRow a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.row a:hover,
+.searchRow a:hover {
+  color: var(--color-primary-hover);
+}
+.row a:focus-visible,
+.searchRow a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius);
+}
+.panel button,
+.buttons button {
+  min-height: var(--control-height);
+  padding-inline: var(--space-1);
+}
+.controls p {
+  font-size: var(--font-sm);
+}
+.controls [role='alert'] {
+  color: var(--color-danger-hover);
+}
+.searchList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}

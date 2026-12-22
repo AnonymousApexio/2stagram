@@ -81,6 +81,7 @@ export const mediaSchema = z.strictObject({
   height: z.number().int().positive().nullable(),
 });
 export const postSchema = z.strictObject({
+  saved: z.boolean().optional(),
   id: postIdSchema,
   userId: postIdSchema,
   author: z.strictObject({
@@ -104,12 +105,40 @@ export const storedCommentSchema = z.strictObject({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+export const reshareSchema = postSchema.extend({
+  media: z.null(),
+  updatedAt: z.iso.datetime().nullable(),
+  sourcePostId: postIdSchema,
+  rootPostId: postIdSchema,
+  source: postSchema.pick({ id: true, author: true, caption: true }).nullable(),
+  root: postSchema.nullable(),
+});
+export const feedPostSchema = z.union([postSchema, reshareSchema]);
+export const reshareResultSchema = z.strictObject({ postId: postIdSchema });
+export const reshareInputSchema = z.strictObject({
+  caption: z
+    .union([
+      captionSchema,
+      z
+        .string()
+        .max(8800)
+        .trim()
+        .length(0)
+        .transform(() => undefined),
+    ])
+    .optional(),
+});
+export const collectionQuerySchema = commentQuerySchema.refine(
+  (q) => !q.cursor || typeof q.cursor.id === 'number',
+);
+export type Reshare = z.infer<typeof reshareSchema>;
+export type FeedPost = z.infer<typeof feedPostSchema>;
 export const postPageSchema = z.strictObject({
-  items: z.array(postSchema),
+  items: z.array(feedPostSchema),
   nextCursor: z.string().nullable(),
 });
 export const postDetailSchema = z.strictObject({
-  post: postSchema,
+  post: feedPostSchema,
 });
 export const publicationErrorSchema = z.strictObject({
   code: z.string(),
