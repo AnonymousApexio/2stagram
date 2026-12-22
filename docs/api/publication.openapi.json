@@ -2453,7 +2453,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               },
               "video/mp4": {
@@ -2461,7 +2461,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               }
             }
@@ -2474,7 +2474,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               },
               "video/mp4": {
@@ -2482,7 +2482,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               }
             }
@@ -3585,7 +3585,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                   }
                 },
                 "additionalProperties": false,
@@ -8211,7 +8211,12 @@
                     "type": "string",
                     "enum": ["public", "friends"]
                   },
-                  "bio": { "type": ["string", "null"] },
+                  "bio": {
+                    "anyOf": [
+                      { "type": "string", "maxLength": 2000 },
+                      { "type": "null" }
+                    ]
+                  },
                   "groupInvitePolicy": {
                     "type": "string",
                     "enum": ["public", "friends"]
@@ -9904,7 +9909,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                   },
                   "edits": {
                     "type": "string",
@@ -14606,7 +14611,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               },
               "video/mp4": {
@@ -14614,7 +14619,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               }
             }
@@ -14627,7 +14632,7 @@
                   "type": "string",
                   "format": "binary",
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                  "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                 }
               }
             }
@@ -14946,7 +14951,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4."
+                    "description": "Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4."
                   },
                   "edits": {
                     "type": "string",

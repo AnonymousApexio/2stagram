@@ -95,7 +95,7 @@ async function reencodeImage(
       throw new PublicationError(
         400,
         'INVALID_IMAGE',
-        'Image trop grande, animée ou invalide.',
+        'Animation trop longue (300 images maximum).',
       );
     const frameHeight = metadata.pageHeight ?? metadata.height ?? 0;
     validateImageDimensions({

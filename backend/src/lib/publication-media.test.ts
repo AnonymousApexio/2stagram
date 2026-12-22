@@ -338,6 +338,7 @@ describe('Publication media policy', () => {
     await expect(processPublicationMedia(file(gif))).rejects.toMatchObject({
       status: 400,
       code: 'INVALID_IMAGE',
+      message: 'Animation trop longue (300 images maximum).',
     });
   });
   it('should_downscale_and_enforce_max_bytes_when_avatar_options_are_set', async () => {

@@ -207,7 +207,7 @@ export function createPublicationOpenApi() {
   const file = z.string().meta({
     format: 'binary',
     description:
-      'Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF ou MP4.',
+      'Un fichier, maximum 25 Mio : JPEG, PNG, WebP statique, GIF (300 images maximum) ou MP4.',
   });
   const postResponse = {
     description: 'Publication',
