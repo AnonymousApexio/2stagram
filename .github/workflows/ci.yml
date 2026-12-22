@@ -54,6 +54,7 @@ jobs:
         with: { node-version: '24', package-manager-cache: false }
       - run: node scripts/setup.ts
       - run: docker compose build
+      - run: docker compose run --rm -T --no-deps -v "$PWD/tests:/app/tests:ro" backend node tests/docker/publication-mp4.mjs
       - run: docker compose up -d --wait
       - run: curl --fail http://127.0.0.1:8080/
       - if: always()

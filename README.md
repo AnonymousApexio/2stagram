@@ -40,8 +40,9 @@ le volume nommé. Avec le code source seul, la commande de construction est
 
 ## Fonctionnalités incluses
 
-- **Publications et médias** : photo (JPEG, PNG, GIF, WebP) et vidéo MP4 jusqu’à
-  25 Mio, retouche photo (rotation, recadrage, réglages et 6 filtres), favoris
+- **Publications et médias** : photo (JPEG, PNG, GIF jusqu’à 300 images, WebP)
+  et vidéo MP4 jusqu’à 25 Mio, retouche photo (rotation, recadrage, réglages et
+  6 filtres), favoris
   privés, repartages avec légende facultative, commentaires et réactions.
 - **Profil, recherche et relations** : avatar, bio, modification des identifiants
   et du mot de passe, suppression/anonymisation du compte, barre de recherche

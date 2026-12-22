@@ -25,7 +25,11 @@ function invalidVideo(cause?: unknown): PublicationError {
  * @throws PublicationError if ExifTool cannot process the video or the
  *   result is invalid or too large.
  */
-export async function removeMp4Metadata(buffer: Buffer): Promise<Buffer> {
+export async function removeMp4Metadata(
+  buffer: Buffer,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  signal?.throwIfAborted();
   const tempRoot = resolve(tmpdir());
   const directory = await mkdtemp(join(tempRoot, '2stagram-mp4-'));
   if (dirname(directory) !== tempRoot)
@@ -34,7 +38,7 @@ export async function removeMp4Metadata(buffer: Buffer): Promise<Buffer> {
   try {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- Fixed basename inside the private temporary directory.
     await writeFile(file, buffer, { flag: 'wx', mode: 0o600 });
-    await stripContainerMetadata(file);
+    await stripContainerMetadata(file, signal);
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- Same fixed basename, with no request path.
     if ((await stat(file)).size > MAX_MEDIA_BYTES)
       throw new PublicationError(
@@ -52,7 +56,10 @@ export async function removeMp4Metadata(buffer: Buffer): Promise<Buffer> {
   }
 }
 
-async function stripContainerMetadata(file: string): Promise<void> {
+async function stripContainerMetadata(
+  file: string,
+  signal?: AbortSignal,
+): Promise<void> {
   try {
     // ExifTool's bulk deletion leaves fixed QuickTime timestamps intact.
     await runExifTool(
@@ -68,6 +75,7 @@ async function stripContainerMetadata(file: string): Promise<void> {
         '-QuickTime:TrackModifyDate=',
         '-QuickTime:MediaCreateDate=',
         '-QuickTime:MediaModifyDate=',
+        '--',
         file,
       ],
       {
@@ -75,9 +83,11 @@ async function stripContainerMetadata(file: string): Promise<void> {
         timeout: 15_000,
         maxBuffer: 64 * 1024,
         windowsHide: true,
+        signal,
       },
     );
   } catch (cause) {
+    if (signal?.aborted) throw cause;
     if (
       cause &&
       typeof cause === 'object' &&

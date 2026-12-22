@@ -18,6 +18,8 @@ export type InputFile = {
   originalName: string;
   claimedMimeType: string;
   edits?: PhotoEdits;
+  maxDimension?: number;
+  maxBytes?: number;
 };
 export type ProcessedMedia = {
   buffer: Buffer;
@@ -227,7 +229,7 @@ export interface PublicationDependencies {
    * @returns Processed bytes and metadata; rejects unsupported or invalid
    *   media.
    */
-  processMedia(file: InputFile): Promise<ProcessedMedia>;
+  processMedia(file: InputFile, signal?: AbortSignal): Promise<ProcessedMedia>;
   /**
    * Reads currently accepted friendships in both directions.
    * @param viewerId - Authenticated member identifier.

@@ -74,11 +74,15 @@ export function validateImageDimensions(input: {
   }
 }
 
+const MAX_GIF_FRAMES = 300;
+
 async function reencodeImage(
   buffer: Buffer,
   isGif: boolean,
-  edits?: InputFile['edits'],
+  options?: Pick<InputFile, 'edits' | 'maxDimension' | 'maxBytes'>,
 ): Promise<ProcessedMedia> {
+  const edits = options?.edits;
+  const maxBytes = options?.maxBytes ?? MAX_MEDIA_BYTES;
   try {
     const decoder = sharp(buffer, {
       limitInputPixels: MAX_IMAGE_PIXELS,
@@ -87,6 +91,12 @@ async function reencodeImage(
     });
     const metadata = await decoder.metadata();
     const pages = metadata.pages ?? 1;
+    if (isGif && pages > MAX_GIF_FRAMES)
+      throw new PublicationError(
+        400,
+        'INVALID_IMAGE',
+        'Animation trop longue (300 images maximum).',
+      );
     const frameHeight = metadata.pageHeight ?? metadata.height ?? 0;
     validateImageDimensions({
       width: metadata.width,
@@ -107,11 +117,16 @@ async function reencodeImage(
         metadata.autoOrient.width,
         metadata.autoOrient.height,
       );
+    if (options?.maxDimension)
+      decoder.resize(options.maxDimension, options.maxDimension, {
+        fit: 'inside',
+        withoutEnlargement: true,
+      });
     const output = await decoder
       .webp()
       .timeout({ seconds: 15 })
       .toBuffer({ resolveWithObject: true });
-    if (output.data.length > MAX_MEDIA_BYTES)
+    if (output.data.length > maxBytes)
       throw new PublicationError(
         413,
         'BODY_TOO_LARGE',
@@ -144,6 +159,7 @@ async function reencodeImage(
  */
 export async function processPublicationMedia(
   file: InputFile | null | undefined,
+  signal?: AbortSignal,
 ): Promise<ProcessedMedia> {
   if (!file)
     throw new PublicationError(400, 'FILE_REQUIRED', 'Un fichier est requis.');
@@ -168,11 +184,11 @@ export async function processPublicationMedia(
       detected.mime,
     )
   )
-    return reencodeImage(
-      file.buffer,
-      detected.mime === 'image/gif',
-      file.edits,
-    );
+    return reencodeImage(file.buffer, detected.mime === 'image/gif', {
+      edits: file.edits,
+      maxDimension: file.maxDimension,
+      maxBytes: file.maxBytes,
+    });
   if (detected?.mime === 'video/mp4') {
     if (file.edits)
       throw new PublicationError(
@@ -181,7 +197,7 @@ export async function processPublicationMedia(
         'Retouche réservée aux photos.',
       );
     return {
-      buffer: await removeMp4Metadata(file.buffer),
+      buffer: await removeMp4Metadata(file.buffer, signal),
       mimeType: detected.mime,
       extension: 'mp4',
       width: null,

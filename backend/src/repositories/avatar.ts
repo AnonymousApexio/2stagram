@@ -1,6 +1,6 @@
 import { open, constants } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAX_MEDIA_BYTES } from '@2stagram/shared';
+import { MAX_AVATAR_BYTES } from '@2stagram/shared';
 
 /** Reads only a bounded server-generated WebP from private storage. */
 export async function readAvatar(directory: string, key: string) {
@@ -18,7 +18,7 @@ export async function readAvatar(directory: string, key: string) {
     );
     try {
       const stat = await file.stat();
-      if (stat.isFile() && stat.size > 0 && stat.size <= MAX_MEDIA_BYTES)
+      if (stat.isFile() && stat.size > 0 && stat.size <= MAX_AVATAR_BYTES)
         return await file.readFile();
     } finally {
       await file.close();
