@@ -34,8 +34,8 @@ const FIELD_ERRORS = {
 
 /**
  * Sign-up screen (mockup p. 2, docs #20): e-mail required, phone optional
- * (decision on #61). The account is created without a session, then the
- * user goes back to the login page.
+ * (decision on #61). Creating an account opens a session immediately and
+ * sends the user straight to the home feed.
  */
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -53,7 +53,7 @@ export function RegisterPage() {
   const onSubmit = handleSubmit((values) => {
     registerMutation.mutate(values, {
       onSuccess: () => {
-        void navigate('/connexion', { state: { registered: true } });
+        void navigate('/', { replace: true });
       },
       onError: (error) => {
         if (error instanceof ApiError && error.code === 'RATE_LIMITED') {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Registers a fixture through the UI on first use, then logs in in a fresh context.
+ * Registers and signs in a fixture through the UI on first use, or logs in in a fresh context.
  * @param page - Isolated page for this participant.
  * @param peer - Selects the second member of a friendship.
  * @returns The member's username for search and ownership assertions.
@@ -19,17 +19,14 @@ export async function join(page: Page, peer = false) {
     await page.getByLabel('Adresse e-mail').fill(username + '@example.test');
     await page.getByLabel('Mot de passe').fill(password);
     await page.getByRole('button', { name: 'S’inscrire' }).click();
-    await expect(
-      page.getByText('Compte créé. Vous pouvez vous connecter.'),
-    ).toBeVisible();
   } else {
     expect(profile.status()).toBe(200);
     expect((await profile.json()).username).toBe(username);
     await page.goto('/connexion');
+    await page.getByLabel('Pseudo, e-mail ou téléphone').fill(username);
+    await page.getByLabel('Mot de passe').fill(password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
   }
-  await page.getByLabel('Pseudo, e-mail ou téléphone').fill(username);
-  await page.getByLabel('Mot de passe').fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByText('Bonjour ' + username + '.')).toBeVisible();
 
   return username;

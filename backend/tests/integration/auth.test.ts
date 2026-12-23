@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('HTTP /api/v1/auth', () => {
-  it('should_register_account_without_opening_session_and_reject_duplicates', async () => {
+  it('should_register_account_with_session_and_reject_duplicates', async () => {
     const { app } = createTestContext();
     const payload = {
       username: 'AnaxAB',
@@ -54,7 +54,7 @@ describe('HTTP /api/v1/auth', () => {
       email: 'anax@example.com',
       role: 'user',
     });
-    expect(created.headers['set-cookie']).toBeUndefined();
+    expect(created.headers['set-cookie']).toBeDefined();
 
     const duplicate = await request(app)
       .post('/api/v1/auth/register')
@@ -86,6 +86,17 @@ describe('HTTP /api/v1/auth', () => {
         password: 'mot-de-passe-tres-securise-12345',
       })
       .expect(201);
+
+    const afterRegister = await agent.get('/api/v1/auth/me');
+    expect(afterRegister.status).toBe(200);
+    expect(afterRegister.body).toEqual({
+      id: 1,
+      username: 'AnaxAB',
+      email: 'anax@example.com',
+      role: 'user',
+    });
+
+    await agent.post('/api/v1/auth/logout').set(CSRF_HEADERS).expect(204);
 
     const beforeLogin = await agent.get('/api/v1/auth/me');
     expect(beforeLogin.status).toBe(401);
@@ -236,6 +247,7 @@ describe('HTTP /api/v1/auth', () => {
       .set(CSRF_HEADERS)
       .send({ username: 'Test', email: 'test@example.com', password })
       .expect(201);
+    database.exec('DELETE FROM sessions');
     database.exec(
       "CREATE TRIGGER fail_save BEFORE INSERT ON sessions BEGIN SELECT RAISE(FAIL, 'test'); END",
     );
