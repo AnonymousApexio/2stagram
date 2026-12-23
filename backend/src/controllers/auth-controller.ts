@@ -129,6 +129,7 @@ export function createAuthController(authService: AuthService): AuthController {
       }
       try {
         const created = await authService.register(parsed.data);
+        await regenerateSession(request, created.id);
         response.status(201).json(publicUserSchema.parse(created));
       } catch (error) {
         if (!handleAuthError(response, error)) {

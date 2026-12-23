@@ -43,15 +43,13 @@ afterEach(() => {
 });
 
 describe('RegisterPage', () => {
-  it('should_send_no_phone_and_open_the_login_page_when_the_account_is_created', async () => {
+  it('should_send_no_phone_and_open_the_home_page_when_the_account_is_created', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, ACCOUNT));
     const router = renderApp('/inscription');
     fill({});
     submit();
-    expect(
-      await screen.findByText('Compte créé. Vous pouvez vous connecter.'),
-    ).toBeDefined();
-    expect(router.state.location.pathname).toBe('/connexion');
+    expect(await screen.findByText('Bonjour Python.')).toBeDefined();
+    expect(router.state.location.pathname).toBe('/');
     expect(requestsTo('/auth/register')).toEqual([
       { username: 'Python', email: 'python@mail.fr', password: 'a'.repeat(15) },
     ]);

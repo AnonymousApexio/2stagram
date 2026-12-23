@@ -21,11 +21,20 @@ export function useLogin() {
 }
 
 /**
- * Sign-up mutation; it does not open a session (#51).
+ * Sign-up mutation: on success the created account opens a session and
+ * becomes the cached current user, so protected pages open immediately.
  * @returns The TanStack Query mutation of `POST /auth/register`.
  */
 export function useRegister() {
-  return useMutation({ mutationFn: register, gcTime: 0 });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: register,
+    gcTime: 0,
+    onSuccess: (user) => {
+      queryClient.clear();
+      queryClient.setQueryData(CURRENT_USER_KEY, user);
+    },
+  });
 }
 
 /**

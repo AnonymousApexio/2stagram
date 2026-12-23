@@ -34,9 +34,9 @@ export function login(body: LoginBody): Promise<PublicUser> {
 }
 
 /**
- * Creates an account without opening a session (`POST /auth/register`).
+ * Creates an account and opens a session (`POST /auth/register`).
  * @param body Pseudo, password, e-mail and optional phone.
- * @returns The created public account.
+ * @returns The created and signed-in public account; the cookie is set by the browser.
  * @throws ApiError, e.g. `IDENTITY_UNAVAILABLE` or `RATE_LIMITED`.
  */
 export function register(body: RegisterBody): Promise<PublicUser> {
@@ -44,6 +44,7 @@ export function register(body: RegisterBody): Promise<PublicUser> {
     method: 'POST',
     body,
     schema: publicUserSchema,
+    redirectOnUnauthorized: false,
   });
 }
 

@@ -155,7 +155,7 @@ it('should_revoke_all_sessions_and_rotate_when_restarting', async () => {
     b = await login();
   await a.get(me).expect(200);
   await b.get(me).expect(200);
-  expect(db.prepare('select count(*) from sessions').pluck().get()).toBe(2);
+  expect(db.prepare('select count(*) from sessions').pluck().get()).toBe(3);
   const old = await issue(),
     token = await issue();
   expect(token === old).toBe(false);
