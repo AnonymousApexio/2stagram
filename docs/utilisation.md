@@ -1,9 +1,15 @@
+---
+title: Installation et parcours de démonstration
+sidebar_label: Démonstration locale
+sidebar_position: 2
+---
+
 # Installation et parcours de démonstration
 
 ## Démarrer en local
 
 Depuis le dossier `2stagram`, utiliser Node 24 (24.15 ou plus récent de la branche 24)
-ou Node 26 avec npm 11 ou 12. ExifTool est nécessaire pour les vidéos MP4.
+ou Node 26 avec npm 11 ou 12. ExifTool est nécessaire pour les vidéos MP4. Better-sqlite3 peut demander l'installation de Visual Studio et de **Desktop development with C++**, **C++ CMake tools for Window**, **Windows 11 SDK**, **MSVC v143 - VS 2022 C++ x64/x86 build tools**
 
 ```bash
 npm install
@@ -39,9 +45,7 @@ docker run -d --name deuxstagram -p 127.0.0.1:4173:4173 -v deuxstagram-data:/app
 - **Mot de passe oublié** : depuis la page de connexion, cliquer sur **Mot de
   passe oublié ?**, saisir l’adresse e-mail d’un compte (par exemple
   `instruction_4@example.com` ou un compte créé localement) puis récupérer le
-  lien à usage unique (valable 10 minutes) avec `node scripts/boite-demo.mjs
-<adresse>` (ou `docker exec deuxstagram node scripts/boite-demo.mjs
-<adresse>`). La réinitialisation révoque toutes les sessions actives du compte.
+  lien à usage unique (valable 10 minutes) avec `node scripts/boite-demo.mjs <adresse>` (ou `docker exec deuxstagram node scripts/boite-demo.mjs <adresse>`). La réinitialisation révoque toutes les sessions actives du compte.
 - **Navigation et recherche** : la barre de recherche en haut cherche à la fois
   les membres et les hashtags (ou uniquement les hashtags avec le préfixe `#`).
   Cliquer sur l’avatar ou le pseudo d’un auteur ouvre son profil, avec les

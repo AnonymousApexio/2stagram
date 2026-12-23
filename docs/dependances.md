@@ -1,3 +1,8 @@
+---
+title: État des dépendances
+sidebar_position: 7
+---
+
 # État des dépendances
 
 Les dépendances de l'application et du site documentaire possèdent des
