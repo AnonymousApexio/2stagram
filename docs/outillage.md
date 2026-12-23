@@ -1,3 +1,8 @@
+---
+title: Outillage, CI et Docker
+sidebar_position: 6
+---
+
 # Outillage, CI et Docker
 
 ## Contrôles locaux
