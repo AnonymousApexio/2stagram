@@ -9,8 +9,8 @@ privée temps réel (individuelle et en groupe) et modération des contenus.
 L'application est pensée pour une **démonstration locale** avec des comptes fictifs
 préremplis. Elle ne doit pas être exposée directement sur Internet.
 
-> Version finale : **v1.2** (release GitHub
-> [`v1.2`](https://github.com/AnonymousApexio/2stagram/releases/tag/v1.2)).
+> Version finale : **v1.3** (release GitHub
+> [`v1.3`](https://github.com/AnonymousApexio/2stagram/releases/tag/v1.3)).
 
 ## Sommaire
 
