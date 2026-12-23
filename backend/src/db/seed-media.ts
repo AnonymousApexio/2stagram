@@ -1,12 +1,40 @@
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-/** One image per seeded post, plus the message attachment. */
-export const SEED_MEDIA_COUNT = 11;
-const SIDE = 1080;
+const SEED_ASSETS_DIRECTORY = fileURLToPath(
+  new URL('./seed-assets/', import.meta.url),
+);
 
-/** A generated image, named like the files of the media storage (#65). */
+const SEED_ASSET_FILES = [
+  '01.webp',
+  '02.webp',
+  '03.webp',
+  '04.webp',
+  '05.webp',
+  '06.webp',
+  '07.webp',
+  '08.webp',
+  '09.webp',
+  '10.webp',
+  '11.webp',
+  '12.webp',
+  '13.webp',
+  '14.webp',
+  '15.webp',
+  '16.webp',
+  '17.webp',
+  '18.webp',
+  '19.webp',
+  '20.webp',
+  '21.webp',
+] as const;
+
+/** Ten post photos, one message attachment and ten user avatars. */
+export const SEED_MEDIA_COUNT = SEED_ASSET_FILES.length;
+
+/** A bundled seed image, named like the files of the media storage (#65). */
 export interface SeedMediaFile {
   /** UUID name ending in `.webp`, the only form the storage accepts. */
   key: string;
@@ -26,28 +54,22 @@ function seedMediaKey(index: number): string {
 }
 
 /**
- * Plain-colour WebP images, a few hundred bytes each.
+ * Loads the bundled CC0 / Public Domain WebP photographs for the seed.
  *
- * @returns {@link SEED_MEDIA_COUNT} images with distinct colours.
+ * @returns {@link SEED_MEDIA_COUNT} WebP images with their dimensions.
  */
 export async function createSeedMedia(): Promise<SeedMediaFile[]> {
   return Promise.all(
-    [...Array(SEED_MEDIA_COUNT).keys()].map(async (index) => {
-      const { data, info } = await sharp({
-        create: {
-          width: SIDE,
-          height: SIDE,
-          channels: 3,
-          background: { r: (index * 67) % 256, g: 120, b: 200 - index * 10 },
-        },
-      })
-        .webp()
-        .toBuffer({ resolveWithObject: true });
+    SEED_ASSET_FILES.map(async (filename, index) => {
+      const assetPath = join(SEED_ASSETS_DIRECTORY, filename);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- Bundled CC0 seed asset with fixed filename.
+      const data = await readFile(assetPath);
+      const metadata = await sharp(data).metadata();
       return {
         key: seedMediaKey(index + 1),
         data,
-        width: info.width,
-        height: info.height,
+        width: Number(metadata.width),
+        height: Number(metadata.height),
       };
     }),
   );

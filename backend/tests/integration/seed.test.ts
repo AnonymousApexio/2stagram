@@ -104,6 +104,14 @@ describe('development seed', () => {
       expect(row.file_format).toBe('webp');
       expect(row.size_bytes).toBe(sizes.get(row.key));
     }
+    const avatars = database
+      .prepare('SELECT avatar_path AS key FROM users ORDER BY id')
+      .all() as { key: string | null }[];
+    expect(avatars).toHaveLength(10);
+    for (const avatar of avatars) {
+      expect(avatar.key).toMatch(STORAGE_KEY);
+      expect(sizes.has(avatar.key ?? '')).toBe(true);
+    }
   });
 
   it('should_refuse_seed_when_media_files_are_missing', () => {
