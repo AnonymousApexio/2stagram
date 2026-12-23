@@ -39,7 +39,7 @@ export interface SeedOptions {
   environment: string | undefined;
   /** argon2id hash shared by every seeded account. */
   passwordHash: string;
-  /** Images from createSeedMedia(): one per post, the last one attached. */
+  /** Images from createSeedMedia(): 10 post photos, 1 attachment, 10 avatars. */
   mediaFiles: readonly SeedMediaFile[];
 }
 
@@ -71,26 +71,28 @@ function roleOf(index: number): (typeof users.$inferInsert)['role'] {
   return index === 1 ? 'moderator' : 'user';
 }
 
-function buildUsers(passwordHash: string): (typeof users.$inferInsert)[] {
-  const seededUsers: (typeof users.$inferInsert)[] = [];
-  for (let index = 0; index < USER_COUNT; index += 1) {
+function buildUsers(
+  passwordHash: string,
+  avatarFiles: readonly SeedMediaFile[],
+): (typeof users.$inferInsert)[] {
+  return avatarFiles.map((avatar, index) => {
     const word = faker.word
       .noun()
       .toLowerCase()
       .replace(/[^a-z]/g, '');
     const username = `${word.slice(0, 20)}_${index + 1}`;
-    seededUsers.push({
+    return {
       id: index + 1,
       username,
       email: `${username}@example.com`,
       passwordHash,
       bio: faker.lorem.sentence(),
+      avatarPath: avatar.key,
       role: roleOf(index),
       groupInvitePolicy: index % 2 === 0 ? 'friends' : 'public',
       createdAt: faker.date.past({ years: 1 }).toISOString(),
-    });
-  }
-  return seededUsers;
+    };
+  });
 }
 
 interface Publications {
@@ -363,7 +365,10 @@ export function seedDatabase(
   }
   faker.seed(SEED);
   faker.setDefaultRefDate(REFERENCE_DATE);
-  const seededUsers = buildUsers(options.passwordHash);
+  const seededUsers = buildUsers(
+    options.passwordHash,
+    options.mediaFiles.slice(USER_COUNT + 1),
+  );
   const publications = buildPublications(
     options.mediaFiles.slice(0, USER_COUNT),
   );
